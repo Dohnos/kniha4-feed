@@ -939,45 +939,40 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- počítadlo knih nad filtrem (/knihy/) ---------- */
 
+/* Minimalistické (od 4.10): bez pozadí, menší čísla, tenký pruh. */
 .pocitadlo {
-  --pc: var(--na-akcentu);
+  --pc: var(--text);
   display: grid;
   grid-template-columns: auto 1fr;
-  align-items: end;
-  gap: 22px 40px;
-  margin: 0 0 16px;
-  padding: clamp(22px, 4vw, 36px);
-  border-radius: var(--r-lg);
-  background: var(--akcent);
-  color: var(--pc);
-  box-shadow: var(--stin-velky);
+  align-items: baseline;
+  gap: 10px 24px;
+  margin: 0 0 14px;
+  padding: 2px 2px 0;
+  color: var(--text);
 }
-.pocitadlo-hlavni { display: grid; gap: 6px; }
+.pocitadlo-hlavni { display: flex; align-items: baseline; gap: 8px; }
 .pocitadlo-cislo {
-  font: 420 clamp(3.4rem, 10vw, 6.4rem) / 0.9 var(--pismo-nadpis);
-  letter-spacing: -0.04em;
+  font: 500 1.5rem / 1 var(--pismo-nadpis);
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.pocitadlo-popis { color: color-mix(in srgb, var(--pc) 68%, transparent); font-weight: 560; }
-.pocitadlo-udaje { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 34px; margin: 0; }
-.pocitadlo-udaje div { display: flex; flex-direction: column; }
-.pocitadlo-udaje dd { order: -1; } /* číslo nad popiskem (v HTML musí být dt první) */
-.pocitadlo-udaje dd { margin: 0; font: 450 1.75rem / 1.1 var(--pismo-nadpis); letter-spacing: -0.02em; }
-.pocitadlo-udaje dt { font-size: 0.78rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--pc) 60%, transparent); }
+.pocitadlo-popis { color: var(--slaby); font-size: 0.92rem; }
+.pocitadlo-udaje { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; margin: 0; font-size: 0.86rem; color: var(--slaby); }
+.pocitadlo-udaje div { display: flex; align-items: baseline; gap: 4px; }
+.pocitadlo-udaje dd { order: -1; margin: 0; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; } /* číslo před popiskem (v HTML musí být dt první) */
+.pocitadlo-udaje dt { font-weight: 400; }
 
 /* Pruh podle ceny: šířka dílu = podíl v nabídce, výplň = kolik z něj odpovídá filtru. */
-.pocitadlo-graf { grid-column: 1 / -1; display: flex; gap: 4px; height: 16px; }
+.pocitadlo-graf { grid-column: 1 / -1; display: flex; gap: 2px; height: 4px; }
 .pocitadlo-dil {
   --podil: 1;
   position: relative;
-  min-width: 10px;
+  min-width: 6px;
   overflow: hidden;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--barva) 22%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--barva) 18%, transparent);
   cursor: pointer;
 }
-.pocitadlo-dil:first-child { border-radius: var(--r-pill) 5px 5px var(--r-pill); }
-.pocitadlo-dil:last-child { border-radius: 5px var(--r-pill) var(--r-pill) 5px; }
 .pocitadlo-vypln {
   position: absolute;
   inset: 0 auto 0 0;
@@ -989,34 +984,35 @@ button, input, select { font: inherit; color: inherit; }
 .pocitadlo .d1 { --barva: color-mix(in srgb, var(--pc) 72%, transparent); }
 .pocitadlo .d2 { --barva: color-mix(in srgb, var(--pc) 50%, transparent); }
 .pocitadlo .d3 { --barva: color-mix(in srgb, var(--pc) 32%, transparent); }
-.pocitadlo-legenda { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px; margin: -8px 0 0; padding: 0; list-style: none; }
+.pocitadlo-legenda { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 4px; margin: -6px 0 0 -8px; padding: 0; list-style: none; }
 .pocitadlo-legenda button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 10px;
+  gap: 6px;
+  padding: 3px 9px 3px 8px;
   border: 1px solid transparent;
   border-radius: var(--r-pill);
   background: none;
-  color: inherit;
-  font-size: 0.9rem;
-  font-weight: 560;
+  color: var(--slaby);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.3;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
 .pocitadlo-legenda button:hover { background: color-mix(in srgb, var(--pc) 10%, transparent); }
 .pocitadlo-legenda button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--pc) 55%, transparent); background: color-mix(in srgb, var(--pc) 12%, transparent); }
-.pocitadlo-legenda i { width: 12px; height: 12px; border-radius: 50%; background: var(--barva); }
-.pocitadlo-legenda small { font-size: inherit; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--pc) 60%, transparent); }
+.pocitadlo-legenda button[aria-pressed="true"] { color: var(--text); }
+.pocitadlo-legenda i { width: 7px; height: 7px; border-radius: 50%; background: var(--barva); }
+.pocitadlo-legenda small { font-size: inherit; font-variant-numeric: tabular-nums; opacity: 0.75; }
 .pocitadlo :focus-visible { outline-color: var(--pc); }
 
 @media (max-width: 760px) {
-  .pocitadlo { grid-template-columns: 1fr; gap: 18px; }
-  .pocitadlo-udaje { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; align-items: start; gap: 10px 22px; }
-  .pocitadlo-udaje dt { font-size: 0.68rem; }
-  .pocitadlo-udaje dd { font-size: 1.35rem; }
-  .pocitadlo-legenda { margin: -6px -6px 0; }
-  .pocitadlo-legenda button { padding: 5px 9px 5px 7px; font-size: 0.84rem; }
+  .pocitadlo { grid-template-columns: 1fr; gap: 6px; }
+  .pocitadlo-udaje { justify-content: flex-start; gap: 2px 14px; font-size: 0.82rem; }
+  .pocitadlo-graf { margin-top: 6px; }
+  .pocitadlo-legenda { margin-top: 0; gap: 0; }
+  .pocitadlo-legenda button { padding-inline: 8px 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .pocitadlo-vypln { transition: none; } }
 
