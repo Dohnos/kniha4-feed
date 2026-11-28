@@ -7,6 +7,7 @@ import type { Page } from "astro";
 import Zaklad from "../layouts/Zaklad.astro";
 import VypisKnih from "./VypisKnih.astro";
 import FiltrKnih from "./FiltrKnih.astro";
+import FiltrSkupiny from "./FiltrSkupiny.astro";
 import { kolekceCen, kolekceObdobi, type Kniha } from "../lib/knihy";
 import { NAZEV_WEBU, absolutni, formatPocet, odkaz, pocetKnih, zkratit } from "../lib/web";
 
@@ -20,9 +21,11 @@ interface Props {
   /** Místo odkazů na kolekce ukázat interaktivní filtr (stránka /knihy/). */
   filtr?: boolean;
   sekce?: "knihy" | "nakladatele";
+  /** Všechny knihy skupiny (nakladatelství) – místo odkazů na kolekce malý filtr ceny a roku. */
+  skupina?: Kniha[];
 }
 
-const { nazev, popis, page, zaklad, drobecky, filtr = false, sekce = "knihy" } = Astro.props;
+const { nazev, popis, page, zaklad, drobecky, filtr = false, sekce = "knihy", skupina } = Astro.props;
 const strana = page.currentPage;
 const titulek = strana > 1 ? `${nazev} – strana ${strana}` : nazev;
 const url = absolutni(Astro.url.pathname, Astro.site);
@@ -76,7 +79,7 @@ const jsonLd = [
       </p>
 
       {
-        !filtr && (
+        !filtr && !skupina && (
           <div class="vypis-filtry">
             <div>
               <span>Cena</span>
@@ -93,6 +96,7 @@ const jsonLd = [
     </header>
 
     {filtr && <FiltrKnih staticky="#staticky-vypis" />}
+    {skupina && <FiltrSkupiny knihy={skupina} staticky="#staticky-vypis" />}
     <div id="staticky-vypis">
       <VypisKnih page={page} zaklad={zaklad} />
     </div>

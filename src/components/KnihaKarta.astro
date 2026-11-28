@@ -15,7 +15,7 @@ const { kniha, priorita, prechod = true } = Astro.props;
 ---
 
 <!-- Stejné značky skládá i scripts/karta.ts (karty v prohlížeči). Srdíčko a „Koupit“ jsou mimo odkaz (tlačítko v <a> nesmí být). -->
-<article class="karta objev">
+<article class="karta objev" data-id={kniha.id}>
   <a class="karta-odkaz" href={odkaz(`kniha/${kniha.slug}`)}>
     <Obalka kniha={kniha} priorita={priorita} prechod={prechod} />
     <span class="karta-text">

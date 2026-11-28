@@ -108,6 +108,16 @@ export const kolekceObdobi: Kolekce[] = (() => {
   return [...skupiny.values()].sort((a, b) => (a.slug === "pred-1950" ? -1 : b.slug === "pred-1950" ? 1 : a.slug.localeCompare(b.slug)));
 })();
 
+/** Krátké názvy pro čipy: „do 50 Kč“, „před 1950“, „1960. léta“. */
+export const nazevCeny = (k: Kolekce) => k.nazev.replace("Knihy ", "");
+export const nazevObdobi = (k: Kolekce) => (k.slug === "pred-1950" ? "před 1950" : `${k.slug.slice(0, 4)}. léta`);
+
+// id knihy → slug kolekce ceny / období (pro filtr u autora a nakladatelství)
+const cenaPodleId = new Map(kolekceCen.flatMap((c) => c.knihy.map((k) => [k.id, c.slug] as const)));
+const obdobiPodleId = new Map(kolekceObdobi.flatMap((c) => c.knihy.map((k) => [k.id, c.slug] as const)));
+export const cenaKnihy = (k: Kniha) => cenaPodleId.get(k.id) ?? "";
+export const obdobiKnihy = (k: Kniha) => obdobiPodleId.get(k.id) ?? "";
+
 /* ---------- tipy na další knihy ---------- */
 
 /** Nejdřív další knihy stejného autora, pak sousedé v katalogu. */

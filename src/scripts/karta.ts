@@ -50,6 +50,7 @@ export function karta(p: Polozka, knihy: string) {
     spodek.append(tl);
   }
   const karta = prvek("article", "karta");
+  karta.dataset.id = String(p.id);
   karta.append(a, srdce, spodek);
   return karta;
 }

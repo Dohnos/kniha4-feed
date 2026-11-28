@@ -782,6 +782,36 @@ button, input, select { font: inherit; color: inherit; }
 
 .vypis-hlava { padding: clamp(24px, 5vw, 56px) 0 28px; }
 .vypis-hlava p { margin: 14px 0 0; color: var(--slaby); max-width: 62ch; }
+/* Malý filtr u autora a nakladatelství (FiltrSkupiny.astro) – tichý řádek čipů bez rámečků. */
+.mini-filtr { display: grid; gap: 4px; margin: -6px 0 28px; padding-bottom: 16px; border-bottom: 1px solid var(--linka); }
+.mini-filtr-rada { display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.mini-filtr-nazev { flex: 0 0 70px; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slaby); }
+.mini-filtr-rada button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--slaby);
+  font: inherit;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.mini-filtr-rada button:hover:not(:disabled) { background: var(--plocha-2); color: var(--text); }
+.mini-filtr-rada button[aria-pressed="true"] { background: var(--akcent); color: var(--na-akcentu); }
+.mini-filtr-rada button:disabled { opacity: 0.35; cursor: default; }
+.mini-filtr-rada small { font-size: 0.78rem; opacity: 0.6; font-variant-numeric: tabular-nums; }
+.mini-filtr-souhrn { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 0; font-size: 0.88rem; color: var(--slaby); }
+.mini-filtr-souhrn strong { color: var(--text); font-weight: 600; }
+.mini-filtr-souhrn button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mini-filtr-souhrn button:hover { color: var(--text); }
+[data-mini-vysledky][aria-busy="true"] { min-height: 200px; opacity: 0.5; }
+
 .vypis-filtry { display: grid; gap: 12px; margin: 26px 0 36px; }
 .vypis-filtry > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .vypis-filtry > div > span { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slaby); margin-right: 6px; }

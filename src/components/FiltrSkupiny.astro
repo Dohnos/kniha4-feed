@@ -1,0 +1,54 @@
+---
+/**
+ * Malý filtr (cena, doba vydání) pro knihy jednoho autora nebo nakladatelství. Logika v `scripts/filtr-skupiny.ts`.
+ * Filtruje vždy všechny knihy skupiny (i z dalších stran výpisu). Karty z aktuální stránky se zkopírují,
+ * ostatní se složí z `hledani.json` (stáhne se, jen když je potřeba). Bez JS zůstává obyčejný výpis.
+ */
+import { cenaKnihy, kolekceCen, kolekceObdobi, nazevCeny, nazevObdobi, obdobiKnihy, type Kniha } from "../lib/knihy";
+import { formatPocet, odkaz, soubor } from "../lib/web";
+
+interface Props {
+  knihy: Kniha[];
+  /** CSS selektor statického výpisu (mřížka + stránkování), který se při filtrování skryje. */
+  staticky: string;
+}
+
+const { knihy, staticky } = Astro.props;
+const pocty = (klic: (k: Kniha) => string) => knihy.reduce((m, k) => m.set(klic(k), (m.get(klic(k)) ?? 0) + 1), new Map<string, number>());
+const poctyCen = pocty(cenaKnihy);
+const poctyObdobi = pocty(obdobiKnihy);
+const rady = [
+  { skupina: "cena", nazev: "Cena", volby: kolekceCen.filter((c) => poctyCen.has(c.slug)).map((c) => ({ slug: c.slug, nazev: nazevCeny(c), pocet: poctyCen.get(c.slug)! })) },
+  { skupina: "rok", nazev: "Vydáno", volby: kolekceObdobi.filter((c) => poctyObdobi.has(c.slug)).map((c) => ({ slug: c.slug, nazev: nazevObdobi(c), pocet: poctyObdobi.get(c.slug)! })) },
+].filter((r) => r.volby.length >= 2); // jediná možnost by nic nefiltrovala
+---
+
+{
+  knihy.length >= 3 && rady.length > 0 && (<>
+    <section
+      class="mini-filtr"
+      data-mini-filtr
+      data-staticky={staticky}
+      data-zdroj={soubor("hledani.json")}
+      data-odkaz={odkaz("kniha")}
+      data-polozky={JSON.stringify(knihy.map((k) => [k.id, cenaKnihy(k), obdobiKnihy(k)]))}
+      aria-label="Filtr knih"
+    >
+      {rady.map((r) => (
+        <div class="mini-filtr-rada" data-skupina={r.skupina}>
+          <span class="mini-filtr-nazev">{r.nazev}</span>
+          <button type="button" value="" aria-pressed="true">Vše</button>
+          {r.volby.map((v) => (
+            <button type="button" value={v.slug} aria-pressed="false">{v.nazev} <small data-pocet>{formatPocet(v.pocet)}</small></button>
+          ))}
+        </div>
+      ))}
+      <p class="mini-filtr-souhrn" data-souhrn hidden aria-live="polite"><strong data-vysledek></strong> <button type="button" data-zrusit>Zrušit filtr</button></p>
+    </section>
+    <div class="mrizka" data-mini-vysledky hidden></div>
+  </>)
+}
+
+<script>
+  import "../scripts/filtr-skupiny";
+</script>

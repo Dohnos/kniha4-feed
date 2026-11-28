@@ -2,6 +2,7 @@
 import type { GetStaticPaths } from "astro";
 import Zaklad from "../../layouts/Zaklad.astro";
 import KnihaKarta from "../../components/KnihaKarta.astro";
+import FiltrSkupiny from "../../components/FiltrSkupiny.astro";
 import { autoriSeStrankou, type Autor } from "../../lib/knihy";
 import { NAZEV_WEBU, absolutni, formatCena, odkaz, pocetKnih } from "../../lib/web";
 
@@ -50,7 +51,8 @@ const jsonLd = [
       <h1 class="nadpis-l">{autor.jmeno}</h1>
       <p>{pocetKnih(autor.knihy.length)} skladem · ceny od {formatCena(odCeny)}</p>
     </header>
-    <div class="mrizka">
+    <FiltrSkupiny knihy={autor.knihy} staticky="#staticky-vypis" />
+    <div class="mrizka" id="staticky-vypis">
       {autor.knihy.map((k, i) => <KnihaKarta kniha={k} priorita={i < 6} />)}
     </div>
   </div>
