@@ -170,7 +170,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .tecka { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
-.tecka::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2f9e5a; box-shadow: 0 0 0 4px color-mix(in srgb, #2f9e5a 22%, transparent); }
+.tecka::before { content: ""; flex-shrink: 0; width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; background: #2f9e5a; box-shadow: 0 0 0 4px color-mix(in srgb, #2f9e5a 22%, transparent); }
 
 /* ---------- hlavička ---------- */
 
@@ -405,7 +405,7 @@ button, input, select { font: inherit; color: inherit; }
   gap: clamp(32px, 5vw, 72px);
   padding: clamp(28px, 6vw, 72px) 0 clamp(36px, 5vw, 56px);
 }
-.hero-text p { max-width: 50ch; margin: 22px 0 30px; font-size: 1.12rem; color: var(--slaby); }
+.hero-text p:not(.stitek-nad) { max-width: 50ch; margin: 22px 0 30px; font-size: 1.12rem; color: var(--slaby); }
 .hero-akce { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero-duvery { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 30px 0 0; padding: 0; list-style: none; color: var(--slaby); font-size: 0.92rem; }
 .hero-duvery li { display: inline-flex; align-items: center; gap: 8px; }
