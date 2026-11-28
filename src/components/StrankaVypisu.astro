@@ -14,15 +14,15 @@ interface Props {
   nazev: string;
   popis: string;
   page: Page<Kniha>;
-  /** Cesta první strany, např. "katalog" nebo "cena/do-50-kc". */
+  /** Cesta první strany, např. "knihy" nebo "cena/do-50-kc". */
   zaklad: string;
   drobecky: { nazev: string; cesta: string }[];
-  /** Místo odkazů na kolekce ukázat interaktivní filtr (katalog). */
+  /** Místo odkazů na kolekce ukázat interaktivní filtr (stránka /knihy/). */
   filtr?: boolean;
-  sekce?: "katalog" | "nakladatele";
+  sekce?: "knihy" | "nakladatele";
 }
 
-const { nazev, popis, page, zaklad, drobecky, filtr = false, sekce = "katalog" } = Astro.props;
+const { nazev, popis, page, zaklad, drobecky, filtr = false, sekce = "knihy" } = Astro.props;
 const strana = page.currentPage;
 const titulek = strana > 1 ? `${nazev} – strana ${strana}` : nazev;
 const url = absolutni(Astro.url.pathname, Astro.site);
@@ -69,8 +69,10 @@ const jsonLd = [
       </ol>
       <h1 class="nadpis-l" style="margin-top: 18px">{nazev}</h1>
       <p>
-        {popis} {pocetKnih(page.total)} skladem
-        {page.lastPage > 1 && <> · zobrazeno {formatPocet(page.start + 1)}–{formatPocet(page.end + 1)}</>}
+        {popis}
+        {/* Na /knihy/ ukazuje počet knih počítadlo pod nadpisem. */}
+        {filtr ? (strana > 1 && <> Strana {strana} z {page.lastPage}.</>) : <> {pocetKnih(page.total)} skladem</>}
+        {!filtr && page.lastPage > 1 && <> · zobrazeno {formatPocet(page.start + 1)}–{formatPocet(page.end + 1)}</>}
       </p>
 
       {
@@ -78,7 +80,7 @@ const jsonLd = [
           <div class="vypis-filtry">
             <div>
               <span>Cena</span>
-              <a class="cip" href={odkaz("katalog")} aria-current={aktualni("katalog")}>Vše</a>
+              <a class="cip" href={odkaz("knihy")} aria-current={aktualni("knihy")}>Vše</a>
               {kolekceCen.map((k) => <a class="cip" href={odkaz(`cena/${k.slug}`)} aria-current={aktualni(`cena/${k.slug}`)}>{k.nazev.replace("Knihy ", "")} <small>{formatPocet(k.knihy.length)}</small></a>)}
             </div>
             <div>
@@ -90,7 +92,7 @@ const jsonLd = [
       }
     </header>
 
-    {filtr && <FiltrKnih rezim="katalog" staticky="#staticky-vypis" />}
+    {filtr && <FiltrKnih staticky="#staticky-vypis" />}
     <div id="staticky-vypis">
       <VypisKnih page={page} zaklad={zaklad} />
     </div>

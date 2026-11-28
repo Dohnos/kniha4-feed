@@ -1,0 +1,20 @@
+---
+import type { GetStaticPaths, Page } from "astro";
+import StrankaVypisu from "../../components/StrankaVypisu.astro";
+import { NA_STRANKU, knihy, type Kniha } from "../../lib/knihy";
+
+// Jediné místo pro hledání a filtrování knih na webu (dřív /katalog/ a /hledat/ – ty jen přesměrují sem).
+// /knihy/ = strana 1, /knihy/2/ … (paginate vyžaduje parametr „page“); stránky zůstávají kvůli Googlu.
+export const getStaticPaths = (({ paginate }) => paginate(knihy, { pageSize: NA_STRANKU })) satisfies GetStaticPaths;
+
+const { page } = Astro.props as { page: Page<Kniha> };
+---
+
+<StrankaVypisu
+  nazev="Knihy"
+  popis="Celá nabídka antikvariátu Kniha4U – hledejte podle názvu, autora, nakladatele nebo ISBN a filtrujte podle ceny a doby vydání."
+  page={page}
+  zaklad="knihy"
+  drobecky={[{ nazev: "Knihy", cesta: "knihy" }]}
+  filtr
+/>

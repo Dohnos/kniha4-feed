@@ -1,19 +1,14 @@
 ---
-import type { GetStaticPaths, Page } from "astro";
-import StrankaVypisu from "../../components/StrankaVypisu.astro";
-import { NA_STRANKU, knihy, type Kniha } from "../../lib/knihy";
+/** Stará adresa /katalog/ (a /katalog/2/ …) → /knihy/. */
+import type { GetStaticPaths } from "astro";
+import Presmerovani from "../../components/Presmerovani.astro";
+import { NA_STRANKU, knihy } from "../../lib/knihy";
+import { odkaz } from "../../lib/web";
 
-// /katalog/ = strana 1, /katalog/2/ … (paginate vyžaduje parametr „page“)
-export const getStaticPaths = (({ paginate }) => paginate(knihy, { pageSize: NA_STRANKU })) satisfies GetStaticPaths;
+export const getStaticPaths = (() =>
+  Array.from({ length: Math.ceil(knihy.length / NA_STRANKU) }, (_, i) => ({ params: { page: i ? String(i + 1) : undefined } }))) satisfies GetStaticPaths;
 
-const { page } = Astro.props as { page: Page<Kniha> };
+const { page } = Astro.params;
 ---
 
-<StrankaVypisu
-  nazev="Katalog knih"
-  popis="Celá nabídka antikvariátu Kniha4U – romány, historie, odborná literatura i sběratelské kousky."
-  page={page}
-  zaklad="katalog"
-  drobecky={[{ nazev: "Katalog", cesta: "katalog" }]}
-  filtr
-/>
+<Presmerovani cil={odkaz(page ? `knihy/${page}` : "knihy")} />

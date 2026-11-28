@@ -7,7 +7,7 @@ import Ikona from "./Ikona.astro";
 import { odkaz, soubor } from "../lib/web";
 ---
 
-<dialog class="paleta" id="paleta" aria-label="Hledat v nabídce" data-zdroj={soubor("hledani.json")} data-knihy={odkaz("kniha")} data-hledat-stranka={odkaz("hledat")}>
+<dialog class="paleta" id="paleta" aria-label="Hledat v nabídce" data-zdroj={soubor("hledani.json")} data-knihy={odkaz("kniha")} data-hledat-stranka={odkaz("knihy")}>
   <form class="paleta-pole" role="search" method="dialog">
     <Ikona nazev="hledat" velikost={22} />
     <input type="search" name="q" placeholder="Název, autor, nakladatel, ISBN…" autocomplete="off" aria-label="Hledat" aria-controls="paleta-vysledky" />
@@ -18,6 +18,6 @@ import { odkaz, soubor } from "../lib/web";
   </ul>
   <div class="paleta-pata">
     <span class="jen-klavesnice"><kbd>↑</kbd> <kbd>↓</kbd> výběr · <kbd>Enter</kbd> otevřít · <kbd>Esc</kbd> zavřít</span>
-    <a href={odkaz("hledat")} data-vse>Rozšířené hledání →</a>
+    <a href={odkaz("knihy")} data-vse>Hledat s filtry →</a>
   </div>
 </dialog>

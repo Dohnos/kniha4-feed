@@ -33,8 +33,49 @@ const stejne = (a: string, b: string) => bezDiakritiky(a) === bezDiakritiky(b);
 
 const pocet = (n: number) => `${new Intl.NumberFormat("cs-CZ").format(n)} ${n === 1 ? "kniha" : n >= 2 && n <= 4 ? "knihy" : "knih"}`;
 
+const cislo = (n: number) => new Intl.NumberFormat("cs-CZ").format(n);
+const bezPohybu = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Počítadlo nad filtrem: velké číslo se „dopočítá“ k nové hodnotě, pruh ukazuje podíl podle ceny. */
+function pocitadlo(koren: HTMLElement, ceny: { slug: string; od: number; do: number; pocet: number }[]) {
+  const celkem = Number(koren.dataset.celkem);
+  const cisloEl = koren.querySelector<HTMLElement>("[data-pocet-cislo]")!;
+  const popis = koren.querySelector<HTMLElement>("[data-pocet-popis]")!;
+  let ukazano = 0;
+  let snimek = 0;
+
+  function napocitej(cil: number) {
+    cancelAnimationFrame(snimek);
+    const od = ukazano;
+    const start = performance.now();
+    const trvani = bezPohybu ? 0 : Math.min(1400, 500 + Math.abs(cil - od) / 8);
+    const krok = (ted: number) => {
+      const t = trvani ? Math.min(1, (ted - start) / trvani) : 1;
+      ukazano = Math.round(od + (cil - od) * (1 - (1 - t) ** 3));
+      cisloEl.textContent = cislo(ukazano);
+      if (t < 1) snimek = requestAnimationFrame(krok);
+    };
+    snimek = requestAnimationFrame(krok);
+  }
+
+  /** `vybrane` = výsledky filtru, null = bez filtru (celá nabídka). */
+  return (vybrane: Polozka[] | null, vybranaCena: string) => {
+    napocitej(vybrane ? vybrane.length : celkem);
+    popis.textContent = vybrane
+      ? `z ${cislo(celkem)} knih skladem${vybrane.length ? ` · ${Math.max(1, Math.round((vybrane.length / celkem) * 100))} %` : ""}`
+      : popis.dataset.vychozi!;
+    koren.classList.toggle("filtruje", !!vybrane);
+    for (const c of ceny) {
+      const pocet = vybrane ? vybrane.filter((p) => p.cena >= c.od && p.cena <= c.do).length : c.pocet;
+      koren.querySelector<HTMLElement>(`.pocitadlo-dil[data-cena="${c.slug}"]`)?.style.setProperty("--podil", String(pocet && Math.max(pocet / c.pocet, 0.02))); // i pár knih musí být vidět
+      const tl = koren.querySelector<HTMLElement>(`button[data-cena="${c.slug}"]`)!;
+      tl.querySelector("[data-pocet]")!.textContent = cislo(pocet);
+      tl.setAttribute("aria-pressed", String(vybranaCena === c.slug));
+    }
+  };
+}
+
 for (const koren of document.querySelectorAll<HTMLElement>("[data-filtr]")) {
-  const rezim = koren.dataset.filtr;
   const formular = koren.querySelector("form")!;
   const pole = (nazev: string) => formular.elements.namedItem(nazev) as HTMLInputElement | HTMLSelectElement;
   const vysledky = koren.querySelector<HTMLElement>("[data-vysledky]")!;
@@ -42,8 +83,10 @@ for (const koren of document.querySelectorAll<HTMLElement>("[data-filtr]")) {
   const prazdno = koren.querySelector<HTMLElement>("[data-prazdno]")!;
   const vymazat = koren.querySelector<HTMLButtonElement>("[data-vymazat]")!;
   const staticky = koren.dataset.staticky ? document.querySelector<HTMLElement>(koren.dataset.staticky) : null;
-  const ceny: { slug: string; nazev: string; od: number; do: number }[] = JSON.parse(koren.dataset.ceny!);
+  const ceny: { slug: string; nazev: string; od: number; do: number; pocet: number }[] = JSON.parse(koren.dataset.ceny!);
   const stav: Stav = { q: "", cena: "", obdobi: "", nakladatel: "", autor: "", razeni: "" };
+  const pocitadloEl = koren.querySelector<HTMLElement>("[data-pocet-knih]");
+  const ukazPocet = pocitadloEl ? pocitadlo(pocitadloEl, ceny) : () => {};
 
   let rejstrik: Polozka[] | null = null;
   let nalezene: Polozka[] = [];
@@ -90,13 +133,14 @@ for (const koren of document.querySelectorAll<HTMLElement>("[data-filtr]")) {
   }
 
   async function aktualizuj() {
-    const ukazat = rezim === "hledat" || aktivni();
+    const ukazat = aktivni();
     if (staticky) staticky.hidden = ukazat;
     souhrn.hidden = !ukazat;
     vymazat.hidden = !stav.q;
     if (!ukazat) {
       vysledky.replaceChildren();
       prazdno.hidden = true;
+      ukazPocet(null, "");
       history.replaceState(null, "", location.pathname);
       return;
     }
@@ -119,6 +163,7 @@ for (const koren of document.querySelectorAll<HTMLElement>("[data-filtr]")) {
     dalsiDavka();
     prazdno.hidden = nalezene.length > 0;
     vykresliSouhrn();
+    ukazPocet(nalezene, stav.cena);
 
     const parametry = new URLSearchParams(POLE.filter((k) => stav[k]).map((k) => [k, stav[k]]));
     history.replaceState(null, "", parametry.size ? `?${parametry}` : location.pathname);
@@ -170,6 +215,11 @@ for (const koren of document.querySelectorAll<HTMLElement>("[data-filtr]")) {
       zmen(klic, tl.getAttribute("aria-pressed") === "true" ? "" : tl.value);
     }));
   vymazat.addEventListener("click", () => (zmen("q", ""), pole("q").focus()));
+  // Legenda i díly pruhu v počítadle přepínají filtr ceny.
+  pocitadloEl?.addEventListener("click", (e) => {
+    const cena = (e.target as HTMLElement).closest<HTMLElement>("[data-cena]")?.dataset.cena;
+    if (cena) zmen("cena", stav.cena === cena ? "" : cena);
+  });
 
   /* ---------- okno výběru nakladatelství / autora ---------- */
 
@@ -272,6 +322,6 @@ for (const koren of document.querySelectorAll<HTMLElement>("[data-filtr]")) {
   const zAdresy = new URLSearchParams(location.search);
   for (const k of POLE) stav[k] = zAdresy.get(k) ?? "";
   synchronizuj();
-  if (rezim === "hledat" || aktivni()) aktualizuj();
-  if (rezim === "hledat" && !stav.q) (pole("q") as HTMLInputElement).focus();
+  if (aktivni()) aktualizuj();
+  else ukazPocet(null, ""); // úvodní „dopočítání“ od nuly
 }

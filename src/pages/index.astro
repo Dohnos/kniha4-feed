@@ -26,7 +26,7 @@ const jsonLd = [
     inLanguage: "cs",
     potentialAction: {
       "@type": "SearchAction",
-      target: { "@type": "EntryPoint", urlTemplate: `${absolutni(odkaz("hledat"), Astro.site)}?q={search_term_string}` },
+      target: { "@type": "EntryPoint", urlTemplate: `${absolutni(odkaz("knihy"), Astro.site)}?q={search_term_string}` },
       "query-input": "required name=search_term_string",
     },
   },
@@ -56,7 +56,7 @@ const jsonLd = [
           <span class="tl tl-male">Hledat</span>
         </button>
         <div class="hero-akce">
-          <a class="tl" href={odkaz("katalog")}>Prohlédnout katalog <Ikona nazev="vpravo" velikost={18} class="ikona-posun" /></a>
+          <a class="tl" href={odkaz("knihy")}>Prohlédnout knihy <Ikona nazev="vpravo" velikost={18} class="ikona-posun" /></a>
           <a class="tl tl-obrys" href={odkaz("autori")}>Podle autorů</a>
         </div>
         <ul class="hero-duvery">
@@ -87,7 +87,7 @@ const jsonLd = [
       <li class="objev"><strong>{formatCena(nejnizsiCena())}</strong><span>nejnižší cena</span></li>
     </ul>
 
-    <Karusel id="nove" nadpis="Nově v nabídce" popis="Knihy, které přibyly naposledy." knihy={nejnovejsi(16)} odkaz={{ href: odkaz("katalog"), text: "Celý katalog" }} prechod />
+    <Karusel id="nove" nadpis="Nově v nabídce" popis="Knihy, které přibyly naposledy." knihy={nejnovejsi(16)} odkaz={{ href: odkaz("knihy"), text: "Všechny knihy" }} prechod />
 
     <section class="sekce">
       <div class="sekce-hlava">
@@ -156,10 +156,10 @@ const jsonLd = [
 
     <section class="vyzva objev">
       <div>
-        <h2 class="nadpis-l">Celý katalog na jednom místě</h2>
-        <p>{formatPocet(knihy.length)} knih, přehledně po stránkách. Nebo použijte hledání<span class="jen-klavesnice"> – stačí stisknout Ctrl + K</span>.</p>
+        <h2 class="nadpis-l">Všechny knihy na jednom místě</h2>
+        <p>{formatPocet(knihy.length)} knih – hledání podle názvu, autora či ISBN a filtr podle ceny, doby vydání, autora i nakladatelství. Rychlé hledání otevřete i lupou nahoře<span class="jen-klavesnice"> nebo Ctrl + K</span>.</p>
       </div>
-      <a class="tl" href={odkaz("katalog")}>Otevřít katalog <Ikona nazev="vpravo" velikost={18} class="ikona-posun" /></a>
+      <a class="tl" href={odkaz("knihy")}>Všechny knihy <Ikona nazev="vpravo" velikost={18} class="ikona-posun" /></a>
     </section>
   </div>
 </Zaklad>

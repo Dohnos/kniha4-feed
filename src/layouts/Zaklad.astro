@@ -13,7 +13,7 @@ interface Props {
   obrazek?: string;
   jsonLd?: object | object[];
   ogTyp?: "website" | "book";
-  sekce?: "uvod" | "katalog" | "autori" | "nakladatele" | "hledat";
+  sekce?: "uvod" | "knihy" | "autori" | "nakladatele";
   noindex?: boolean;
 }
 
@@ -23,7 +23,7 @@ const kanonicka = absolutni(Astro.url.pathname, Astro.site);
 const ogObrazek = obrazek ?? absolutni(soubor("og.png"), Astro.site);
 const datum = vygenerovano.toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" });
 const NAVIGACE: { sekce: Props["sekce"]; href: string; text: string; ikona: NazevIkony }[] = [
-  { sekce: "katalog", href: odkaz("katalog"), text: "Katalog", ikona: "mrizka" },
+  { sekce: "knihy", href: odkaz("knihy"), text: "Knihy", ikona: "mrizka" },
   { sekce: "autori", href: odkaz("autori"), text: "Autoři", ikona: "autor" },
   { sekce: "nakladatele", href: odkaz("nakladatelstvi"), text: "Nakladatelství", ikona: "nakladatel" },
 ];
@@ -137,7 +137,6 @@ const NAVIGACE: { sekce: Props["sekce"]; href: string; text: string; ikona: Naze
     <div class="menu-panel" id="menu" popover>
       <a href={odkaz()}><Ikona nazev="kniha" /> Úvod</a>
       {NAVIGACE.map((n) => <a href={n.href}><Ikona nazev={n.ikona} /> {n.text}</a>)}
-      <a href={odkaz("hledat")}><Ikona nazev="filtr" /> Hledání s filtry</a>
       <!-- Na telefonu je přepínač režimu jen tady (v liště je místo něj srdce s oblíbenými). -->
       <button class="menu-tema" type="button" data-tema-prepinac>
         <Ikona nazev="mesic" class="ikona-mesic" /><Ikona nazev="slunce" class="ikona-slunce" />
@@ -165,10 +164,9 @@ const NAVIGACE: { sekce: Props["sekce"]; href: string; text: string; ikona: Naze
           <nav aria-label="Procházet">
             <h2>Procházet</h2>
             <ul>
-              <li><a href={odkaz("katalog")}>Celý katalog</a></li>
+              <li><a href={odkaz("knihy")}>Všechny knihy</a></li>
               <li><a href={odkaz("autori")}>Autoři</a></li>
               <li><a href={odkaz("nakladatelstvi")}>Nakladatelství</a></li>
-              <li><a href={odkaz("hledat")}>Hledání s filtry</a></li>
             </ul>
           </nav>
           <nav aria-label="Podle ceny">

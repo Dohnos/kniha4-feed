@@ -72,7 +72,7 @@ const jsonLd = [
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: NAZEV_WEBU, item: absolutni(odkaz(), Astro.site) },
-      { "@type": "ListItem", position: 2, name: "Katalog", item: absolutni(odkaz("katalog"), Astro.site) },
+      { "@type": "ListItem", position: 2, name: "Knihy", item: absolutni(odkaz("knihy"), Astro.site) },
       { "@type": "ListItem", position: 3, name: kniha.nazev, item: url },
     ],
   },
@@ -90,7 +90,7 @@ const jsonLd = [
   <div class="obal">
     <ol class="drobecky" style="margin-top: 20px">
       <li><a href={odkaz()}>Úvod</a></li>
-      <li><a href={odkaz("katalog")}>Katalog</a></li>
+      <li><a href={odkaz("knihy")}>Knihy</a></li>
       <li aria-current="page">{kniha.nazev}</li>
     </ol>
 
@@ -161,6 +161,6 @@ const jsonLd = [
     {odAutora.length > 0 && <Karusel id="od-autora" nadpis={`Další knihy: ${autoriKnihy[0]?.jmeno}`} knihy={odAutora} odkaz={autoriKnihy[0]?.stranka && { href: odkaz(`autor/${autoriKnihy[0].stranka.slug}`), text: "Všechny" }} />}
     {odNakladatele.length > 0 && nakladatel && <Karusel id="od-nakladatele" nadpis={`Další knihy: ${nakladatel.jmeno}`} knihy={odNakladatele} odkaz={{ href: odkaz(`nakladatelstvi/${nakladatel.slug}`), text: "Všechny" }} />}
     {/* „Mohlo by vás zajímat“ jen tam, kde chybí knihy od autora nebo od nakladatele. */}
-    {(!odAutora.length || !odNakladatele.length) && <Karusel id="dalsi" nadpis="Mohlo by vás zajímat" knihy={dalsi} odkaz={{ href: odkaz("katalog"), text: "Katalog" }} />}
+    {(!odAutora.length || !odNakladatele.length) && <Karusel id="dalsi" nadpis="Mohlo by vás zajímat" knihy={dalsi} odkaz={{ href: odkaz("knihy"), text: "Všechny knihy" }} />}
   </div>
 </Zaklad>

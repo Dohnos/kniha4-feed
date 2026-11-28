@@ -1,28 +1,30 @@
 ---
 /**
- * Filtr a hledání v nabídce (v prohlížeči nad `hledani.json`). Logika je v `scripts/filtr.ts`.
- *
- * rezim="katalog" – stránkovaný výpis (`staticky`) zůstává pro Google; výsledky filtru ho nahradí,
- *                   až když uživatel začne filtrovat. Rejstřík se stáhne až při první interakci.
- * rezim="hledat"  – výsledky se ukazují vždy (bez filtru celá nabídka).
+ * Počítadlo knih + filtr a hledání v nabídce (v prohlížeči nad `hledani.json`) – jen na stránce /knihy/.
+ * Logika je v `scripts/filtr.ts`. Stránkovaný výpis (`staticky`) zůstává pro Google; výsledky filtru ho
+ * nahradí, až když uživatel začne filtrovat. Rejstřík se stáhne až při první interakci.
  */
 import Ikona from "./Ikona.astro";
-import { kolekceCen, kolekceObdobi } from "../lib/knihy";
-import { odkaz, soubor } from "../lib/web";
+import { autori, knihy, kolekceCen, kolekceObdobi } from "../lib/knihy";
+import { formatPocet, odkaz, soubor } from "../lib/web";
 
 interface Props {
-  rezim: "katalog" | "hledat";
   /** CSS selektor statického výpisu, který se při filtrování skryje. */
   staticky?: string;
 }
 
-const { rezim, staticky } = Astro.props;
+const { staticky } = Astro.props;
 const ceny = kolekceCen.map((k) => ({
   slug: k.slug,
   nazev: k.nazev.replace("Knihy ", ""),
   od: Math.min(...k.knihy.map((x) => x.cena)),
   do: Math.max(...k.knihy.map((x) => x.cena)),
+  pocet: k.knihy.length,
 }));
+const pocetAutoru = new Set(knihy.flatMap(autori)).size;
+const pocetNakladatelu = new Set(knihy.map((k) => k.nakladatel).filter(Boolean)).size;
+const nejstarsi = Math.min(...knihy.map((k) => Number(k.rok.match(/\b(1[5-9]\d\d|20\d\d)\b/)?.[1] ?? 9999)));
+const tvar = (n: number) => (n === 1 ? "kniha" : n >= 2 && n <= 4 ? "knihy" : "knih");
 const VYBERY = [
   { pole: "nakladatel", nazev: "Nakladatelství", ikona: "nakladatel" },
   { pole: "autor", nazev: "Autor", ikona: "autor" },
@@ -32,13 +34,42 @@ const obdobi = kolekceObdobi.map((k) => ({ slug: k.slug, nazev: k.slug === "pred
 
 <section
   class="filtr"
-  data-filtr={rezim}
+  data-filtr
   data-zdroj={soubor("hledani.json")}
   data-knihy={odkaz("kniha")}
   data-ceny={JSON.stringify(ceny)}
   data-staticky={staticky}
-  aria-label="Filtr knih"
+  aria-label="Hledání a filtr knih"
 >
+  <!-- Počítadlo: kolik knih je skladem (při filtrování kolik odpovídá) + pruh podle ceny. -->
+  <div class="pocitadlo" data-pocet-knih data-celkem={knihy.length}>
+    <div class="pocitadlo-hlavni" aria-live="polite">
+      <strong class="pocitadlo-cislo" data-pocet-cislo>{formatPocet(knihy.length)}</strong>
+      <span class="pocitadlo-popis" data-pocet-popis data-vychozi={`${tvar(knihy.length)} skladem`}>{tvar(knihy.length)} skladem</span>
+    </div>
+    <dl class="pocitadlo-udaje">
+      <div><dt>autorů</dt><dd>{formatPocet(pocetAutoru)}</dd></div>
+      <div><dt>nakladatelství</dt><dd>{formatPocet(pocetNakladatelu)}</dd></div>
+      {nejstarsi < 9999 && <div><dt>nejstarší vydání</dt><dd>{nejstarsi}</dd></div>}
+    </dl>
+    <div class="pocitadlo-graf" aria-hidden="true">
+      {ceny.map((c, i) => (
+        <span class={`pocitadlo-dil d${i}`} style={`flex-grow: ${c.pocet}`} data-cena={c.slug} title={`${c.nazev}: ${formatPocet(c.pocet)} ${tvar(c.pocet)}`}>
+          <span class="pocitadlo-vypln" />
+        </span>
+      ))}
+    </div>
+    <ul class="pocitadlo-legenda">
+      {ceny.map((c, i) => (
+        <li>
+          <button type="button" data-cena={c.slug} aria-pressed="false">
+            <i class={`d${i}`} />{c.nazev} <small data-pocet>{formatPocet(c.pocet)}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+
   <form class="filtr-panel" role="search" onsubmit="return false">
     <label class="filtr-hledat">
       <Ikona nazev="hledat" velikost={22} />
@@ -100,9 +131,9 @@ const obdobi = kolekceObdobi.map((k) => ({ slug: k.slug, nazev: k.slug === "pred
     Zkuste jiné slovo nebo zrušte některý filtr – na diakritice ani velkých písmenech nezáleží.
   </div>
   <!-- Výběr nakladatelství / autora: hledání + seznam s počty knih (plní scripts/filtr.ts). -->
-  <dialog class="vyber-okno" data-vyber-okno aria-labelledby={`vyber-nadpis-${rezim}`}>
+  <dialog class="vyber-okno" data-vyber-okno aria-labelledby="vyber-nadpis">
     <div class="vyber-hlava">
-      <h2 id={`vyber-nadpis-${rezim}`} data-vyber-nadpis>Vybrat</h2>
+      <h2 id="vyber-nadpis" data-vyber-nadpis>Vybrat</h2>
       <button class="tl tl-kulate tl-obrys" type="button" data-vyber-zavrit aria-label="Zavřít"><Ikona nazev="zavrit" velikost={18} /></button>
     </div>
     <label class="filtr-hledat vyber-hledat">

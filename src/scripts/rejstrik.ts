@@ -1,4 +1,4 @@
-/** Rejstřík knih pro hledání v prohlížeči (paleta, filtr v katalogu, /hledat/). Stahuje se jednou. */
+/** Rejstřík knih pro hledání v prohlížeči (paleta, filtr na stránce /knihy/). Stahuje se jednou. */
 
 export type Polozka = {
   id: number;

@@ -1,0 +1,30 @@
+---
+/**
+ * Přesměrování staré adresy na novou (GitHub Pages neumí přesměrování na serveru).
+ * Skript zachová parametry (?q=…) i kotvu; meta refresh je záloha bez JavaScriptu.
+ */
+import { absolutni } from "../lib/web";
+
+interface Props {
+  /** Nová adresa (výsledek `odkaz()`). */
+  cil: string;
+}
+
+const { cil } = Astro.props;
+const plna = absolutni(cil, Astro.site);
+---
+
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <script is:inline define:vars={{ cil }}>location.replace(cil + location.search + location.hash);</script>
+    <meta http-equiv="refresh" content={`0; url=${cil}`} />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={plna} />
+    <title>Přesměrování | Kniha4U</title>
+  </head>
+  <body>
+    <p>Stránka se přestěhovala na <a href={cil}>{plna}</a>.</p>
+  </body>
+</html>

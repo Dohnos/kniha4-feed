@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { NA_STRANKU, autoriSeStrankou, knihy, kolekceCen, kolekceObdobi, nakladateleSeStrankou, vygenerovano } from "../lib/knihy";
 import { absolutni, odkaz } from "../lib/web";
 
-/** Mapa webu: úvod, katalog, kolekce (všechny strany), autoři a stránka každé knihy s datem poslední změny. */
+/** Mapa webu: úvod, knihy, kolekce (všechny strany), autoři a stránka každé knihy s datem poslední změny. */
 export const GET: APIRoute = ({ site }) => {
   const dnes = vygenerovano.toISOString().slice(0, 10);
   const strany = (zaklad: string, pocet: number) =>
@@ -10,7 +10,7 @@ export const GET: APIRoute = ({ site }) => {
 
   const adresy: [string, string][] = [
     ...[odkaz(), odkaz("autori"), odkaz("nakladatelstvi"), odkaz("obchodni-podminky"), odkaz("ochrana-osobnich-udaju")].map((a) => [a, dnes] as [string, string]),
-    ...strany("katalog", knihy.length).map((a) => [a, dnes] as [string, string]),
+    ...strany("knihy", knihy.length).map((a) => [a, dnes] as [string, string]),
     ...kolekceCen.flatMap((k) => strany(`cena/${k.slug}`, k.knihy.length)).map((a) => [a, dnes] as [string, string]),
     ...kolekceObdobi.flatMap((k) => strany(`vydani/${k.slug}`, k.knihy.length)).map((a) => [a, dnes] as [string, string]),
     ...nakladateleSeStrankou.flatMap((n) => strany(`nakladatelstvi/${n.slug}`, n.knihy.length)).map((a) => [a, dnes] as [string, string]),
