@@ -20,14 +20,15 @@ type Sken = {
   poznamka: string;
   foto: Blob | null;
   kdy: string;
-  vydani?: Vydani | null; // vybrané v telefonu (Databáze knih / Trh knih / Open Library)
-  cizi?: boolean; // cizojazyčná kniha (vlajka EU) – vydání z Open Library, PC hledá tamtéž
+  vydani?: Vydani | null; // vybrané v telefonu (Databáze knih / Trh knih / AbeBooks)
+  cizi?: boolean; // cizojazyčná kniha (vlajka EU) – vydání z AbeBooks, PC hledá tamtéž
 };
 
-/** Jedno vydání od prostředníka (složka `prostrednik/`). */
+/** Jedno vydání od prostředníka (složka `prostrednik/`). AbeBooks navíc isbn, vazba a počet nabídek. */
 type Vydani = {
-  zdroj: "databazeknih" | "trhknih" | "openlibrary";
-  odkaz: string; nazev: string; autor: string; rok: string; nakladatel: string; obalka: string; jazyk?: string; podleKodu?: boolean;
+  zdroj: "databazeknih" | "trhknih" | "abebooks";
+  odkaz: string; nazev: string; autor: string; rok: string; nakladatel: string; obalka: string;
+  jazyk?: string; isbn?: string; vazba?: string; nabidek?: number; podleKodu?: boolean;
 };
 
 const TEXTOVA_POLE = ["ean", "nazev", "autor", "rok", "box", "cena", "poznamka"] as const;
@@ -119,7 +120,7 @@ function zapamatujBox(box: string) {
 }
 
 /* Režim podle vlajky EU: vypnutá = české knihy (Databáze knih, Trh knih), zapnutá = cizojazyčné
-   (Open Library + Booklooker). Platí pro nově přidané knihy; každá si režim nese s sebou. */
+   (AbeBooks + odkazy Goodreads a Booklooker). Platí pro nově přidané knihy; každá si režim nese s sebou. */
 const jeCizi = () => localStorage.getItem("cizi") === "1";
 function ukazRezim() {
   $("#cizi").setAttribute("aria-pressed", String(jeCizi()));
@@ -129,7 +130,7 @@ $("#cizi").addEventListener("click", () => {
   localStorage.setItem("cizi", jeCizi() ? "0" : "1");
   ukazRezim();
   navigator.vibrate?.(15);
-  toast(jeCizi() ? "Cizojazyčné knihy – Open Library a Booklooker" : "České knihy – Databáze knih a Trh knih");
+  toast(jeCizi() ? "Cizojazyčné – AbeBooks, Goodreads, Booklooker" : "České knihy – Databáze knih a Trh knih");
 });
 
 /** Plátno → WebP (kde ho prohlížeč neumí, JPEG). */
@@ -401,17 +402,19 @@ formular.addEventListener("close", async () => {
   if (akce === "dalsi") sken.typ === "kod" ? spustKameru() : otevriFormular({ typ: "nazev" });
 });
 
-/* ---------- vydání z Databáze knih / Trhu knih / Open Library (přes prostředníka) ----------
+/* ---------- vydání z Databáze knih / Trhu knih / AbeBooks (přes prostředníka) ----------
    Telefon nesmí číst cizí weby – seznam vydání vrací prostředník (Cloudflare Worker, složka `prostrednik/`).
    Stránka vydání se ukáže v rámečku přímo z portálu; „Tohle je ono“ přenese název, autora a rok do formuláře.
-   Cizojazyčné knihy: Open Library; Booklooker do rámečku nejde (zakazuje to) – otevře se v prohlížeči. */
+   Cizojazyčné knihy: AbeBooks (do rámečku nejde – místo stránky vlastní karta s údaji a odkazem);
+   Goodreads a Booklooker automatické dotazy blokují, proto jen odkazy do prohlížeče. */
 
 const PROSTREDNIK = document.body.dataset.prostrednik ?? "";
-const NAZVY_ZDROJU = { databazeknih: "Databáze knih", trhknih: "Trh knih", openlibrary: "Open Library" } as const;
-const ODKAZ_PORTALU = /^https:\/\/(www\.databazeknih\.cz|www\.trhknih\.cz|openlibrary\.org)\//;
+const NAZVY_ZDROJU = { databazeknih: "Databáze knih", trhknih: "Trh knih", abebooks: "AbeBooks" } as const;
+const ODKAZ_PORTALU = /^https:\/\/www\.(databazeknih\.cz|trhknih\.cz|abebooks\.com)\//;
 const JAZYKY: Record<string, string> = {
   cze: "čeština", slo: "slovenština", ger: "němčina", eng: "angličtina", fre: "francouzština", spa: "španělština", ita: "italština",
   pol: "polština", rus: "ruština", ukr: "ukrajinština", hun: "maďarština", dut: "nizozemština", por: "portugalština", lat: "latina",
+  swe: "švédština", dan: "dánština",
 };
 const jazyk = (v: Vydani) => (v.jazyk ? JAZYKY[v.jazyk] ?? v.jazyk : "");
 const udajeVydani = (v: Vydani) => [v.autor, v.rok, v.nakladatel, jazyk(v)].filter(Boolean).join(" · ");
@@ -422,16 +425,26 @@ let vysledkyVydani: Vydani[] = [];
 let zalozka: Vydani["zdroj"] = "databazeknih";
 let dotazVydani = "";
 
-/** Booklooker: hledání podle ISBN, jinak podle textu (otevírá se v prohlížeči). */
+/* Goodreads a Booklooker (otevírají se v prohlížeči): podle ISBN rovnou kniha, jinak hledání textu. */
+const jeIsbn = (dotaz: string) => !/\p{L}/u.test(dotaz.replace(/x$/i, "")) && cislice(dotaz).length >= 10;
+const goodreads = (dotaz: string) =>
+  jeIsbn(dotaz) ? `https://www.goodreads.com/book/isbn/${cislice(dotaz)}` : `https://www.goodreads.com/search?q=${encodeURIComponent(dotaz)}`;
 const booklooker = (dotaz: string) =>
-  !/\p{L}/u.test(dotaz) && cislice(dotaz).length >= 10
+  jeIsbn(dotaz)
     ? `https://www.booklooker.de/B%C3%BCcher/Angebote/isbn=${cislice(dotaz)}`
     : `https://www.booklooker.de/B%C3%BCcher/Angebote/infotext=${encodeURIComponent(dotaz).replace(/%20/g, "+")}`;
+/** Ikona „otevře se mimo aplikaci“ za text odkazu. */
+const IKONA_VEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9" /><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></svg>';
+function odkazVen(text: string, href: string, trida = "") {
+  const a = Object.assign(document.createElement("a"), { href, target: "_blank", rel: "noopener noreferrer", textContent: text, className: trida });
+  a.insertAdjacentHTML("beforeend", IKONA_VEN);
+  return a;
+}
 
 /** Ve formuláři: karta vybraného vydání, nebo tlačítko „Najít vydání“. */
 function ukazVydani(v: Vydani | null) {
   $("#vydani-blok").hidden = !PROSTREDNIK;
-  $("#vydani-najit-popis").textContent = upravovany?.cizi ? "Cizojazyčná – Open Library a Booklooker" : "Databáze knih a Trh knih – ověřte rok a nakladatele";
+  $("#vydani-najit-popis").textContent = upravovany?.cizi ? "Cizojazyčná – AbeBooks, Goodreads, Booklooker" : "Databáze knih a Trh knih – ověřte rok a nakladatele";
   $("#vydani-najit").hidden = !!v;
   $("#vydani-karta").hidden = !v;
   if (!v) return;
@@ -462,7 +475,7 @@ function otevriVydani() {
 }
 
 /**
- * Nejvíc shod s knihou nahoru: přesně podle EAN, rok (i ±1), název, příjmení autora, pak úplnost údajů.
+ * Nejvíc shod s knihou nahoru: přesně podle EAN, název (jiný název dolů), rok (i ±1), příjmení autora, pak úplnost údajů.
  * U knihy s kódem bez názvu slouží jako vzor vydání nalezené podle EAN. Při rovnosti zůstane pořadí z portálu.
  */
 function seradVydani(vydani: Vydani[]) {
@@ -473,18 +486,20 @@ function seradVydani(vydani: Vydani[]) {
   const skore = (v: Vydani) => {
     const n = bezDiakritiky(v.nazev);
     const r = Number(v.rok) || 0;
+    // Název váží víc než rok: jiná kniha téhož autora ze stejného roku nesmí předběhnout tu hledanou.
+    const nazevSedi = nazev && n === nazev ? 12 : nazev && n && (n.startsWith(nazev) || nazev.startsWith(n)) ? 6 : nazev && n && (n.includes(nazev) || nazev.includes(n)) ? 2 : nazev ? -10 : 0;
     return (v.podleKodu ? 20 : 0)
       + (rok && r === rok ? 8 : rok && r && Math.abs(r - rok) <= 1 ? 3 : 0)
-      + (nazev && n === nazev ? 6 : nazev && n && (n.startsWith(nazev) || nazev.startsWith(n)) ? 3 : 0)
+      + nazevSedi
       + (prijmeni.length > 1 && bezDiakritiky(v.autor).split(" ").includes(prijmeni) ? 4 : 0)
       + (v.rok ? 1 : 0) + (v.nakladatel ? 1 : 0) + (v.obalka ? 1 : 0);
   };
   return vydani.map((v, i) => ({ v, s: skore(v), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.v);
 }
 
-/** Přepínač nahoře: české zdroje, nebo Open Library + Booklooker (odkaz ven). */
+/** Přepínač nahoře: české zdroje, nebo AbeBooks + Goodreads a Booklooker (odkazy ven). */
 function vykresliZalozky(hleda = false) {
-  const zdroje: Vydani["zdroj"][] = upravovany?.cizi ? ["openlibrary"] : ["databazeknih", "trhknih"];
+  const zdroje: Vydani["zdroj"][] = upravovany?.cizi ? ["abebooks"] : ["databazeknih", "trhknih"];
   const tlacitka: HTMLElement[] = zdroje.map((z) => {
     const tl = Object.assign(document.createElement("button"), { type: "button", textContent: NAZVY_ZDROJU[z], onclick: () => ((zalozka = z), vykresliZalozky(), vykresliVydani()) });
     tl.setAttribute("role", "tab");
@@ -492,11 +507,7 @@ function vykresliZalozky(hleda = false) {
     if (!hleda) tl.append(Object.assign(document.createElement("small"), { textContent: String(vysledkyVydani.filter((v) => v.zdroj === z).length) }));
     return tl;
   });
-  if (upravovany?.cizi) {
-    const ven = Object.assign(document.createElement("a"), { href: booklooker(dotazVydani), target: "_blank", rel: "noopener noreferrer", textContent: "Booklooker" });
-    ven.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9" /><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></svg>');
-    tlacitka.push(ven);
-  }
+  if (upravovany?.cizi) tlacitka.push(odkazVen("Goodreads", goodreads(dotazVydani)), odkazVen("Booklooker", booklooker(dotazVydani)));
   $("#vydani-zalozky").replaceChildren(...tlacitka);
   $("#vydani-zalozky").hidden = false;
 }
@@ -517,8 +528,8 @@ function vykresliVydani() {
 
     const text = Object.assign(document.createElement("span"), { className: "polozka-text" });
     const stitky = Object.assign(document.createElement("span"), { className: "stitky" });
-    for (const t of [v.podleKodu ? "podle EAN" : "", rok && v.rok === rok ? "sedí rok" : ""]) {
-      if (t) stitky.append(Object.assign(document.createElement("span"), { className: "stitek stitek-ok", textContent: t }));
+    for (const [t, ok] of [[v.podleKodu ? "podle EAN" : "", true], [rok && v.rok === rok ? "sedí rok" : "", true], [v.nabidek ? nabidek(v.nabidek) : "", false]] as const) {
+      if (t) stitky.append(Object.assign(document.createElement("span"), { className: `stitek${ok ? " stitek-ok" : ""}`, textContent: t }));
     }
     text.append(
       Object.assign(document.createElement("strong"), { textContent: v.nazev }),
@@ -541,8 +552,8 @@ async function hledejVydani(dotaz: string) {
   const stav = $("#vydani-stav");
   dotazVydani = dotaz;
   vysledkyVydani = [];
-  zalozka = cizi ? "openlibrary" : "databazeknih";
-  stav.textContent = cizi ? "Hledám v Open Library…" : "Hledám na Databázi knih a Trhu knih…";
+  zalozka = cizi ? "abebooks" : "databazeknih";
+  stav.textContent = cizi ? "Hledám na AbeBooks…" : "Hledám na Databázi knih a Trhu knih…";
   $("#vydani-vysledky").replaceChildren();
   vykresliZalozky(true);
   let vydani: Vydani[];
@@ -564,7 +575,7 @@ async function hledejVydani(dotaz: string) {
   // Otevře se záložka s nejlepší shodou (u EAN obvykle Databáze knih).
   zalozka = vysledkyVydani[0]?.zdroj ?? zalozka;
   stav.textContent = vydani.length ? `${vydani.length} vydání – nejlepší shoda nahoře, klepnutím otevřete stránku`
-    : cizi ? "V Open Library nic – zkuste Booklooker nebo jiný název."
+    : cizi ? "Na AbeBooks nic – zkuste Goodreads, Booklooker nebo jiný název."
     : kod ? "Podle kódu nic – napište název a autora." : "Nic nenalezeno – zkuste kratší název nebo jen příjmení autora.";
   vykresliZalozky();
   vykresliVydani();
@@ -574,13 +585,46 @@ async function hledejVydani(dotaz: string) {
   }
 }
 
-/** Stránka vydání z portálu v rámečku (úroveň 3 v historii – Zpět vrátí na seznam). */
+const nabidek = (n: number) => `${n} ${n === 1 ? "nabídka" : n >= 2 && n <= 4 ? "nabídky" : "nabídek"}`;
+
+/** AbeBooks do rámečku nejde – karta s údaji vydání a odkazy na AbeBooks, Goodreads a Booklooker. */
+function kartaAbeBooks(v: Vydani) {
+  const karta = Object.assign(document.createElement("div"), { className: "vydani-detail" });
+  const obalka = Object.assign(document.createElement("span"), { className: "vydani-detail-obalka" });
+  const pismeno = Object.assign(document.createElement("b"), { textContent: v.nazev.charAt(0).toUpperCase() });
+  if (v.obalka) {
+    const obr = Object.assign(document.createElement("img"), { src: v.obalka.replace("._SL300_.", "._SL600_."), alt: "", referrerPolicy: "no-referrer" });
+    obr.onerror = () => obr.replaceWith(pismeno);
+    obalka.append(obr);
+  } else obalka.append(pismeno);
+
+  const udaje = document.createElement("dl");
+  for (const [popis, hodnota] of [["Autor", v.autor], ["Rok", v.rok], ["Nakladatel", v.nakladatel], ["Jazyk", jazyk(v)], ["Vazba", v.vazba], ["ISBN", v.isbn], ["Na AbeBooks", v.nabidek ? nabidek(v.nabidek) : ""]]) {
+    if (hodnota) udaje.append(Object.assign(document.createElement("dt"), { textContent: popis }), Object.assign(document.createElement("dd"), { textContent: hodnota }));
+  }
+  // Goodreads a Booklooker: podle ISBN vydání rovnou kniha, jinak hledání názvu a autora.
+  const dotaz = v.isbn || [v.nazev, v.autor].filter(Boolean).join(" ");
+  const odkazy = Object.assign(document.createElement("div"), { className: "vydani-detail-odkazy" });
+  odkazy.append(odkazVen("AbeBooks", v.odkaz), odkazVen("Goodreads", goodreads(dotaz)), odkazVen("Booklooker", booklooker(dotaz)));
+  karta.append(
+    obalka,
+    Object.assign(document.createElement("h3"), { textContent: v.nazev }),
+    udaje,
+    odkazy,
+    Object.assign(document.createElement("p"), { textContent: "AbeBooks, Goodreads ani Booklooker nedovolí zobrazit svou stránku v aplikaci – otevřou se v prohlížeči." }),
+  );
+  return karta;
+}
+
+/** Stránka vydání z portálu v rámečku, u AbeBooks karta (úroveň 3 v historii – Zpět vrátí na seznam). */
 function ukazNahledVydani(v: Vydani) {
   nahledVydani = v;
   const ramec = Object.assign(document.createElement("iframe"), { src: v.odkaz, title: v.nazev, referrerPolicy: "no-referrer" });
   // Portál v rámečku nesmí přesměrovat aplikaci (bez allow-top-navigation); odkazy do nových oken smí.
   ramec.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
-  $("#vydani-ramec").replaceChildren(ramec);
+  const karta = v.zdroj === "abebooks";
+  $("#vydani-ramec").classList.toggle("s-kartou", karta);
+  $("#vydani-ramec").replaceChildren(karta ? kartaAbeBooks(v) : ramec);
   $("#vydani-nahled-nazev").textContent = v.nazev;
   $("#vydani-nahled-udaje").textContent = udajeVydani(v);
   $("#vydani-nadpis").textContent = NAZVY_ZDROJU[v.zdroj];
