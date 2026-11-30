@@ -20,7 +20,11 @@ type Sken = {
   poznamka: string;
   foto: Blob | null;
   kdy: string;
+  vydani?: Vydani | null; // vybrané v telefonu z Databáze knih / Trhu knih
 };
+
+/** Jedno vydání od prostředníka (složka `prostrednik/`). */
+type Vydani = { zdroj: "databazeknih" | "trhknih"; odkaz: string; nazev: string; autor: string; rok: string; nakladatel: string; obalka: string; podleKodu?: boolean };
 
 const TEXTOVA_POLE = ["ean", "nazev", "autor", "rok", "box", "cena", "poznamka"] as const;
 
@@ -129,15 +133,16 @@ async function naPlatno(soubor: Blob, max: number, min = 0) {
 
 /* ---------- tlačítko Zpět (Android) / gesto zpět (iPhone) zavře okno nebo kameru ---------- */
 
-// Úrovně v historii: 1 = formulář nebo kamera, 2 = ořez obálky nad formulářem.
+// Úrovně v historii: 1 = formulář nebo kamera, 2 = ořez obálky / výběr vydání nad formulářem, 3 = náhled vydání.
 const orez = $<HTMLDialogElement>("#orez");
+const vydaniOkno = $<HTMLDialogElement>("#vydani");
 const otevrenaVrstva = () => formular.open || !kamera.hidden;
 // Krok zpět, který dělá aplikace sama (po zavření vrstvy). Safari ho dokončí až za chvíli – mezitím se
 // už může otevřít další vrstva (sken → formulář) a ta se nesmí zavřít, jako by uživatel dal Zpět.
 let vlastniZpet = false;
-function vlastniKrokZpet() {
+function vlastniKrokZpet(kroku = 1) {
   vlastniZpet = true;
-  history.back();
+  history.go(-kroku);
 }
 function vrstvaOtevrena() {
   if (!history.state?.k4u) history.pushState({ k4u: 1 }, "");
@@ -153,6 +158,8 @@ addEventListener("popstate", (e) => {
     return;
   }
   const uroven = e.state?.k4u ?? 0;
+  if (uroven < 3 && !$("#vydani-nahled").hidden) zavriNahledVydani();
+  if (uroven < 2 && vydaniOkno.open) vydaniOkno.close();
   if (uroven < 2 && orez.open) orez.close();
   if (uroven >= 1) return;
   if (formular.open) zavritFormular();
@@ -184,8 +191,9 @@ async function vykresli() {
     const text = Object.assign(document.createElement("span"), { className: "polozka-text" });
     // Naskenovaná kniha, která už je v nabídce, se ukáže pod svým názvem; ostatní doplní PC podle EAN.
     const znama = uzMate(s);
-    const nazev = s.typ === "kod" ? znama ?? `EAN ${s.ean}` : s.nazev;
-    const detail = s.typ === "kod" ? (znama ? `EAN ${s.ean}` : "údaje doplní PC") : [s.autor, s.rok].filter(Boolean).join(" · ") || "bez autora a roku";
+    const nazev = s.typ === "kod" ? znama ?? (s.nazev || `EAN ${s.ean}`) : s.nazev;
+    const detail = s.vydani ? [s.vydani.autor, s.vydani.rok, s.vydani.nakladatel].filter(Boolean).join(" · ")
+      : s.typ === "kod" ? (znama ? `EAN ${s.ean}` : "údaje doplní PC") : [s.autor, s.rok].filter(Boolean).join(" · ") || "bez autora a roku";
     const stitky = Object.assign(document.createElement("span"), { className: "stitky" });
     for (const [t, pozor] of [[s.box || "bez boxu", !s.box], [s.kusu > 1 ? `${s.kusu} ks` : "", false], [s.cena ? `${s.cena} Kč` : "", false], [znama ? "už máte" : "", true]] as const) {
       if (t) stitky.append(Object.assign(document.createElement("span"), { className: `stitek${pozor ? " stitek-pozor" : ""}`, textContent: t }));
@@ -217,6 +225,7 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   $("#ocr-radky").hidden = true;
   $("#ocr-stav").textContent = "Vyfoťte obálku nebo titulní stranu";
   ukazFoto(upravovany.foto);
+  ukazVydani(upravovany.vydani ?? null);
   aktualizujUpozorneni(zprava);
 
   $("#posledni-boxy").replaceChildren(...posledniBoxy().map((b) =>
@@ -372,6 +381,164 @@ formular.addEventListener("close", async () => {
   toast("Uloženo");
   await vykresli();
   if (akce === "dalsi") sken.typ === "kod" ? spustKameru() : otevriFormular({ typ: "nazev" });
+});
+
+/* ---------- vydání z Databáze knih / Trhu knih (přes prostředníka) ----------
+   Telefon nesmí číst cizí weby – seznam vydání vrací prostředník (Cloudflare Worker, složka `prostrednik/`).
+   Stránka vydání se ukáže v rámečku přímo z portálu; „Tohle je ono“ přenese název, autora a rok do formuláře. */
+
+const PROSTREDNIK = document.body.dataset.prostrednik ?? "";
+const NAZVY_ZDROJU = { databazeknih: "Databáze knih", trhknih: "Trh knih" } as const;
+const ODKAZ_PORTALU = /^https:\/\/www\.(databazeknih|trhknih)\.cz\//;
+const udajeVydani = (v: Vydani) => [v.autor, v.rok, v.nakladatel].filter(Boolean).join(" · ");
+const vstupVydani = () => $<HTMLFormElement>("#vydani-hledat").elements.namedItem("q") as HTMLInputElement;
+let nahledVydani: Vydani | null = null;
+let cisloHledani = 0; // starší hledání, které doběhne později, už nic nevykreslí
+
+/** Ve formuláři: karta vybraného vydání, nebo tlačítko „Najít vydání“. */
+function ukazVydani(v: Vydani | null) {
+  $("#vydani-blok").hidden = !PROSTREDNIK;
+  $("#vydani-najit").hidden = !!v;
+  $("#vydani-karta").hidden = !v;
+  if (!v) return;
+  const obalka = $<HTMLImageElement>("#vydani-karta-obalka");
+  obalka.hidden = !v.obalka;
+  if (v.obalka) obalka.src = v.obalka;
+  else obalka.removeAttribute("src");
+  $("#vydani-karta-nazev").textContent = v.nazev;
+  $("#vydani-karta-udaje").textContent = [udajeVydani(v), NAZVY_ZDROJU[v.zdroj]].filter(Boolean).join(" · ");
+}
+
+/** Otevře výběr: kniha s kódem hledá podle EAN, ostatní podle názvu a příjmení autora. */
+function otevriVydani() {
+  if (!upravovany) return;
+  const kod = cislice(pole("ean").value);
+  const prijmeni = pole("autor").value.trim().split(/\s+/).at(-1) ?? "";
+  const dotaz = upravovany.typ === "kod" && kod.length >= 8 ? kod : `${pole("nazev").value.trim()} ${prijmeni}`.trim();
+  vstupVydani().value = dotaz;
+  zavriNahledVydani();
+  $("#vydani-vysledky").replaceChildren();
+  $("#vydani-stav").textContent = "";
+  vydaniOkno.showModal();
+  history.pushState({ k4u: 2 }, "");
+  if (dotaz.length >= 2) hledejVydani(dotaz);
+  else vstupVydani().focus();
+}
+
+async function hledejVydani(dotaz: string) {
+  const cislo = ++cisloHledani;
+  const stav = $("#vydani-stav");
+  stav.textContent = "Hledám na Databázi knih a Trhu knih…";
+  $("#vydani-vysledky").replaceChildren();
+  let vydani: Vydani[];
+  try {
+    const o = await fetch(`${PROSTREDNIK}/vydani?q=${encodeURIComponent(dotaz)}`, { signal: AbortSignal.timeout(30_000) });
+    const data = await o.json();
+    if (!o.ok || !Array.isArray(data.vydani)) throw new Error(data.chyba);
+    vydani = (data.vydani as Vydani[]).filter((v) => ODKAZ_PORTALU.test(v.odkaz));
+  } catch {
+    if (cislo === cisloHledani) {
+      stav.textContent = navigator.onLine ? "Portály teď neodpovídají – zkuste Hledat znovu." : "Jste bez internetu – vydání vyberete později (klepněte na knihu v seznamu).";
+    }
+    return;
+  }
+  if (cislo !== cisloHledani) return;
+
+  const kod = !/\p{L}/u.test(dotaz);
+  stav.textContent = vydani.length ? `${vydani.length} vydání – klepnutím otevřete stránku knihy`
+    : kod ? "Podle kódu nic – napište název a autora." : "Nic nenalezeno – zkuste kratší název nebo jen příjmení autora.";
+  const rok = pole("rok").value.trim();
+  $("#vydani-vysledky").replaceChildren(...vydani.map((v) => {
+    const tl = Object.assign(document.createElement("button"), { type: "button", className: "vydani-polozka", onclick: () => ukazNahledVydani(v) });
+    const nahled = Object.assign(document.createElement("span"), { className: "nahled" });
+    const pismeno = Object.assign(document.createElement("b"), { textContent: v.nazev.charAt(0).toUpperCase() });
+    if (v.obalka) {
+      const obr = Object.assign(document.createElement("img"), { src: v.obalka, alt: "", loading: "lazy", referrerPolicy: "no-referrer" });
+      obr.onerror = () => obr.replaceWith(pismeno);
+      nahled.append(obr);
+    } else nahled.append(pismeno);
+
+    const text = Object.assign(document.createElement("span"), { className: "polozka-text" });
+    const stitky = Object.assign(document.createElement("span"), { className: "stitky" });
+    for (const [t, ok] of [[NAZVY_ZDROJU[v.zdroj], false], [v.podleKodu ? "podle EAN" : "", true], [rok && v.rok === rok ? "sedí rok" : "", true]] as const) {
+      if (t) stitky.append(Object.assign(document.createElement("span"), { className: `stitek${ok ? " stitek-ok" : ""}`, textContent: t }));
+    }
+    text.append(
+      Object.assign(document.createElement("strong"), { textContent: v.nazev }),
+      Object.assign(document.createElement("small"), { textContent: v.autor || "autor neuveden" }),
+      Object.assign(document.createElement("small"), { className: "vydani-udaje", textContent: [v.rok, v.nakladatel].filter(Boolean).join(", ") || "rok a nakladatel neuvedeny" }),
+      stitky,
+    );
+    tl.append(nahled, text);
+    return tl;
+  }));
+  if (!vydani.length) {
+    if (kod) vstupVydani().value = pole("nazev").value.trim();
+    vstupVydani().focus();
+  }
+}
+
+/** Stránka vydání z portálu v rámečku (úroveň 3 v historii – Zpět vrátí na seznam). */
+function ukazNahledVydani(v: Vydani) {
+  nahledVydani = v;
+  const ramec = Object.assign(document.createElement("iframe"), { src: v.odkaz, title: v.nazev, referrerPolicy: "no-referrer" });
+  // Portál v rámečku nesmí přesměrovat aplikaci (bez allow-top-navigation); odkazy do nových oken smí.
+  ramec.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
+  $("#vydani-ramec").replaceChildren(ramec);
+  $("#vydani-nahled-nazev").textContent = v.nazev;
+  $("#vydani-nahled-udaje").textContent = udajeVydani(v);
+  $("#vydani-nadpis").textContent = NAZVY_ZDROJU[v.zdroj];
+  Object.assign($<HTMLAnchorElement>("#vydani-venku"), { href: v.odkaz, hidden: false });
+  $("#vydani-seznam").hidden = true;
+  $("#vydani-nahled").hidden = false;
+  history.pushState({ k4u: 3 }, "");
+}
+
+function zavriNahledVydani() {
+  $("#vydani-ramec").replaceChildren(); // s rámečkem zmizí i jeho kroky v historii
+  $("#vydani-nahled").hidden = true;
+  $("#vydani-seznam").hidden = false;
+  $("#vydani-venku").hidden = true;
+  $("#vydani-nadpis").textContent = "Vydání";
+}
+
+$("#vydani-najit").addEventListener("click", otevriVydani);
+$("#vydani-zmenit").addEventListener("click", otevriVydani);
+$("#vydani-odebrat").addEventListener("click", () => {
+  if (upravovany) upravovany.vydani = null;
+  ukazVydani(null);
+});
+$("#vydani-karta-obalka").addEventListener("error", (e) => ((e.target as HTMLElement).hidden = true));
+$("#vydani-hledat").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const dotaz = vstupVydani().value.trim();
+  if (dotaz.length < 2) return;
+  vstupVydani().blur(); // schová klávesnici, ať jsou vidět výsledky
+  hledejVydani(dotaz);
+});
+$("#vydani-zpet").addEventListener("click", () => {
+  if ($("#vydani-nahled").hidden) return vydaniOkno.close();
+  zavriNahledVydani();
+  vlastniKrokZpet();
+});
+$("#vydani-potvrdit").addEventListener("click", () => {
+  const v = nahledVydani;
+  if (!v || !upravovany) return;
+  upravovany.vydani = v;
+  // U knihy s kódem jsou pole skrytá, ale uloží se – seznam pak ukáže název místo EAN.
+  for (const k of ["nazev", "autor", "rok"] as const) if (v[k]) pole(k).value = v[k];
+  ukazVydani(v);
+  aktualizujUpozorneni();
+  oznacRadky();
+  navigator.vibrate?.(25);
+  vydaniOkno.close();
+});
+// Zavření (×, Esc, „Tohle je ono“) vrátí historii na úroveň formuláře; po Zpět už tam je.
+vydaniOkno.addEventListener("close", () => {
+  zavriNahledVydani();
+  cisloHledani++;
+  const uroven = history.state?.k4u ?? 0;
+  if (uroven >= 2) vlastniKrokZpet(uroven - 1);
 });
 
 /* ---------- ořez obálky na poměr 2 : 3 (jako obálky na webu) ---------- */

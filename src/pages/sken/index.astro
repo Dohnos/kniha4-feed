@@ -4,7 +4,7 @@
  * sken EAN kamerou, kniha bez kódu (název i z fotky přes OCR), fotka obálky oříznutá na 2 : 3 (WebP), box, cena, kusy.
  * „Odeslat“ zabalí vše do ZIP (skeny.json + fotky/) – ten se na PC nahraje do aplikace Kniha4U.
  */
-import { odkaz, soubor } from "../../lib/web";
+import { PROSTREDNIK, odkaz, soubor } from "../../lib/web";
 import "../../styles/sken.css";
 ---
 
@@ -23,7 +23,7 @@ import "../../styles/sken.css";
     <link rel="icon" href={soubor("favicon.svg")} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={soubor("apple-touch-icon.png")} />
   </head>
-  <body data-rejstrik={soubor("hledani.json")} data-sw={soubor("sken-sw.js")} data-scope={odkaz("sken")} data-ocr={soubor("ocr")}>
+  <body data-rejstrik={soubor("hledani.json")} data-sw={soubor("sken-sw.js")} data-scope={odkaz("sken")} data-ocr={soubor("ocr")} data-prostrednik={PROSTREDNIK}>
     <header class="hlava">
       <div class="hlava-obsah">
         <div>
@@ -139,6 +139,24 @@ import "../../styles/sken.css";
             <small class="napoveda">Rok vydání a autor pomůžou na PC vybrat přesné vydání (Trh knih / Databáze knih).</small>
           </div>
 
+          <!-- Vydání z Databáze knih / Trhu knih (přes prostředníka) – kontrola roku a nakladatele přímo u regálu -->
+          <div class="vydani-blok" id="vydani-blok" hidden>
+            <button type="button" class="vydani-najit" id="vydani-najit">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <span><strong>Najít vydání</strong><small>Databáze knih a Trh knih – ověřte rok a nakladatele</small></span>
+            </button>
+            <div class="vydani-karta" id="vydani-karta" hidden>
+              <img id="vydani-karta-obalka" alt="" referrerpolicy="no-referrer" />
+              <span class="vydani-text">
+                <small>Vybrané vydání</small>
+                <strong id="vydani-karta-nazev"></strong>
+                <small id="vydani-karta-udaje"></small>
+              </span>
+              <button type="button" class="vydani-mini" id="vydani-zmenit">Změnit</button>
+              <button type="button" class="vydani-mini vydani-pryc" id="vydani-odebrat" aria-label="Odebrat vydání"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+            </div>
+          </div>
+
           <div class="radek">
             <label><span>Cena Kč</span><input name="cena" inputmode="numeric" placeholder="doplní PC" /></label>
             <div class="kusy">
@@ -183,6 +201,30 @@ import "../../styles/sken.css";
       <div class="orez-tlacitka">
         <button type="button" class="tl orez-zrusit" id="orez-zrusit">Zrušit</button>
         <button type="button" class="tl tl-svetle" id="orez-hotovo">Použít</button>
+      </div>
+    </dialog>
+
+    <!-- Výběr vydání přes celou obrazovku: seznam → stránka portálu v okně → „Tohle je ono“ -->
+    <dialog class="vydani" id="vydani" aria-labelledby="vydani-nadpis">
+      <div class="vydani-hlava">
+        <button type="button" class="list-zavrit" id="vydani-zpet" aria-label="Zpět"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <strong id="vydani-nadpis">Vydání</strong>
+        <a class="list-zavrit" id="vydani-venku" target="_blank" rel="noopener noreferrer" aria-label="Otevřít v prohlížeči" hidden><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9" /><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></svg></a>
+      </div>
+      <div class="vydani-seznam" id="vydani-seznam">
+        <form class="vydani-hledat" id="vydani-hledat">
+          <input name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="EAN, nebo název a autor" aria-label="Hledat vydání" />
+          <button class="tl" type="submit">Hledat</button>
+        </form>
+        <p class="vydani-stav" id="vydani-stav" aria-live="polite"></p>
+        <div class="vydani-vysledky" id="vydani-vysledky"></div>
+      </div>
+      <div class="vydani-nahled" id="vydani-nahled" hidden>
+        <div class="vydani-ramec" id="vydani-ramec"></div>
+        <div class="vydani-volba">
+          <span><strong id="vydani-nahled-nazev"></strong><small id="vydani-nahled-udaje"></small></span>
+          <button type="button" class="tl" id="vydani-potvrdit">Tohle je ono</button>
+        </div>
       </div>
     </dialog>
 

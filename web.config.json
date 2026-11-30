@@ -2,6 +2,7 @@
   "site": "https://kniha4u.cz",
   "base": "/",
   "opona": false,
+  "prostrednik": "https://kniha4u-vydani.j-dohnos-3c4.workers.dev",
   "ceny": {
     "minimum": 49,
     "priplatekFeed": 10

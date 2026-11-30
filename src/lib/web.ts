@@ -15,6 +15,9 @@ export const KONTAKT: { email?: string; telefon?: string } = (nastaveni as { kon
  */
 export const OPONA = Boolean((nastaveni as { opona?: boolean }).opona);
 
+/** Prostředník pro /sken/ (Cloudflare Worker, složka `prostrednik/`) – hledání vydání. Prázdný = tlačítko se skryje. */
+export const PROSTREDNIK = String((nastaveni as { prostrednik?: string }).prostrednik ?? "").replace(/\/+$/, "");
+
 /** Provozovatel e-shopu (obchodní podmínky, ochrana údajů, patička, e-maily). Prázdné údaje se nevypisují. */
 export const PROVOZOVATEL: { jmeno: string; ico: string; adresa: string; platceDph: boolean } = {
   jmeno: "", ico: "", adresa: "", platceDph: false,

@@ -10,6 +10,7 @@
   --akcent: #0c0c0c;
   --na-akcentu: #fafaf7;
   --pozor: #b45309;
+  --ok: #15803d;
   --dole: env(safe-area-inset-bottom, 0px);
   --sirka: 640px;
   --pruzne: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -19,7 +20,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --pozadi: #0c0c0c; --plocha: #171716; --plocha-2: #222220; --text: #f2f1ec; --slaby: #a4a39b;
-    --linka: #2c2c2a; --akcent: #f2f1ec; --na-akcentu: #0c0c0c; --pozor: #f59e0b;
+    --linka: #2c2c2a; --akcent: #f2f1ec; --na-akcentu: #0c0c0c; --pozor: #f59e0b; --ok: #4ade80;
     color-scheme: dark;
   }
 }
@@ -89,6 +90,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .stitky { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .stitek { padding: 2px 10px; border-radius: 999px; background: var(--plocha-2); font-size: 0.78rem; font-weight: 650; }
 .stitek-pozor { background: color-mix(in srgb, var(--pozor) 18%, transparent); color: var(--pozor); }
+.stitek-ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 
 .prazdno { display: grid; justify-items: center; gap: 8px; padding: 18vh 32px 0; text-align: center; color: var(--slaby); max-width: var(--sirka); margin: 0 auto; }
 .prazdno svg { width: 56px; height: 56px; stroke-width: 1.4; color: var(--text); margin-bottom: 8px; }
@@ -316,5 +318,83 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 }
 .toast:not(:has(button)) { padding-right: 20px; }
 .toast button { padding: 6px 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--na-akcentu) 20%, transparent); color: inherit; font-weight: 700; }
+
+/* ---------- vydání z Databáze knih / Trhu knih ---------- */
+.vydani-najit {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 12px 16px; border-radius: 16px; border: 1px solid var(--linka);
+  background: var(--pozadi); text-align: left; cursor: pointer;
+}
+.vydani-najit:active { transform: scale(0.99); }
+.vydani-najit span { display: grid; gap: 1px; }
+.vydani-najit small { color: var(--slaby); font-size: 0.82rem; }
+.vydani-karta {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px; border-radius: 16px; border: 1px solid var(--linka); background: var(--pozadi);
+}
+.vydani-karta img { width: 44px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px 7px 7px 3px; flex-shrink: 0; background: var(--plocha-2); }
+.vydani-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.vydani-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vydani-text small { color: var(--slaby); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vydani-text small:first-child { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; }
+.vydani-mini {
+  flex-shrink: 0; min-height: 38px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--linka); background: var(--plocha); font-size: 0.86rem; font-weight: 650; cursor: pointer;
+}
+.vydani-pryc { width: 38px; padding: 0; display: grid; place-items: center; border-color: transparent; background: none; color: var(--slaby); }
+.vydani-pryc svg { width: 18px; height: 18px; }
+
+/* Výběr vydání přes celou obrazovku */
+.vydani {
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0;
+  background: var(--pozadi); color: var(--text);
+}
+.vydani[open] { display: flex; flex-direction: column; animation: zavoj 0.2s; }
+.vydani::backdrop { background: var(--pozadi); }
+.vydani-hlava {
+  display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  background: var(--plocha); border-bottom: 1px solid var(--linka);
+}
+.vydani-hlava strong { text-align: center; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vydani-hlava a { color: inherit; }
+.vydani-seznam {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; align-content: start; gap: 12px;
+  width: 100%; max-width: var(--sirka); margin: 0 auto;
+  padding: 14px 16px calc(20px + var(--dole));
+}
+.vydani-hledat { display: flex; gap: 8px; }
+.vydani-hledat input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 14px;
+  border: 1px solid var(--linka); border-radius: 14px; background: var(--plocha); outline: none; font-size: 1.05rem;
+}
+.vydani-hledat input:focus { border-color: var(--text); }
+.vydani-hledat .tl { min-height: 48px; padding: 0 18px; }
+.vydani-stav { margin: 0; color: var(--slaby); font-size: 0.9rem; }
+.vydani-stav:empty { display: none; }
+.vydani-vysledky { display: grid; gap: 8px; }
+.vydani-polozka {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 8px 12px 8px 8px; border-radius: 16px;
+  background: var(--plocha); border: 1px solid var(--linka); text-align: left; cursor: pointer;
+}
+.vydani-polozka:active { transform: scale(0.99); }
+.vydani-polozka .polozka-text strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.vydani-polozka .vydani-udaje { color: var(--text); font-weight: 650; }
+.vydani-nahled { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* Bílý podklad s nápisem, dokud se stránka portálu nenačte (rámeček je do té doby průhledný). */
+.vydani-ramec { position: relative; flex: 1; min-height: 0; background: #fff; }
+.vydani-ramec::before { content: "Načítám stránku…"; position: absolute; inset: 0; display: grid; place-items: center; color: #67665f; font-weight: 600; }
+.vydani-ramec iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vydani-volba {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px calc(12px + var(--dole));
+  background: var(--plocha); border-top: 1px solid var(--linka);
+}
+.vydani-volba span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.vydani-volba strong, .vydani-volba small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vydani-volba small { color: var(--slaby); font-size: 0.84rem; }
 
 .napoveda { margin-top: -4px; color: var(--slaby); font-size: 0.82rem; line-height: 1.35; }
