@@ -27,7 +27,7 @@ import "../../styles/sken.css";
     <header class="hlava">
       <div class="hlava-obsah">
         <div>
-          <strong>Kniha4U Sken</strong>
+          <strong>Kniha4U Sken <span class="rezim-cizi" id="rezim-cizi" hidden>Cizojazyčné</span></strong>
           <span id="pocet">Zatím nic</span>
         </div>
         <button class="tl tl-svetle" id="odeslat" disabled>
@@ -53,6 +53,17 @@ import "../../styles/sken.css";
       <button class="tl tl-velke tl-obrys" id="bez-kodu">
         <svg viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
         Bez kódu
+      </button>
+      <!-- Vlajka EU = cizojazyčné knihy (vydání z Open Library + Booklooker); vypnutá = české (Databáze knih, Trh knih) -->
+      <button class="tl-vlajka" id="cizi" type="button" aria-pressed="false" aria-label="Cizojazyčné knihy" title="Cizojazyčné knihy">
+        <svg class="vlajka" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="1" y="4" width="22" height="16" rx="3" fill="#003399" />
+          <g fill="#ffcc00">
+            <circle cx="12" cy="7" r="1" /><circle cx="14.5" cy="7.67" r="1" /><circle cx="16.33" cy="9.5" r="1" /><circle cx="17" cy="12" r="1" />
+            <circle cx="16.33" cy="14.5" r="1" /><circle cx="14.5" cy="16.33" r="1" /><circle cx="12" cy="17" r="1" /><circle cx="9.5" cy="16.33" r="1" />
+            <circle cx="7.67" cy="14.5" r="1" /><circle cx="7" cy="12" r="1" /><circle cx="7.67" cy="9.5" r="1" /><circle cx="9.5" cy="7.67" r="1" />
+          </g>
+        </svg>
       </button>
     </nav>
 
@@ -143,7 +154,7 @@ import "../../styles/sken.css";
           <div class="vydani-blok" id="vydani-blok" hidden>
             <button type="button" class="vydani-najit" id="vydani-najit">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              <span><strong>Najít vydání</strong><small>Databáze knih a Trh knih – ověřte rok a nakladatele</small></span>
+              <span><strong>Najít vydání</strong><small id="vydani-najit-popis">Databáze knih a Trh knih – ověřte rok a nakladatele</small></span>
             </button>
             <div class="vydani-karta" id="vydani-karta" hidden>
               <img id="vydani-karta-obalka" alt="" referrerpolicy="no-referrer" />
@@ -216,6 +227,7 @@ import "../../styles/sken.css";
           <input name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="EAN, nebo název a autor" aria-label="Hledat vydání" />
           <button class="tl" type="submit">Hledat</button>
         </form>
+        <div class="vydani-zalozky" id="vydani-zalozky" role="tablist" aria-label="Zdroj" hidden></div>
         <p class="vydani-stav" id="vydani-stav" aria-live="polite"></p>
         <div class="vydani-vysledky" id="vydani-vysledky"></div>
       </div>
