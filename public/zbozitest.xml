@@ -63,16 +63,6 @@ Základní fakta o životních osudech atentátníků (např. Agca, Agrippina ml
     <ISBN>8086508471</ISBN>
   </SHOPITEM>
   <SHOPITEM>
-    <ITEM_ID>80_BOX1</ITEM_ID>
-    <PRODUCTNAME>Islám - Karen Armstrong</PRODUCTNAME>
-    <DESCRIPTION>Žádné jiné náboženství není obestřeno obavami z neznámého tak jako islám, náboženství, které se jako jediné může pochlubit stoupajícím počtem přívrženců. Mezi obvyklé představy Evropana či Američana o islámu patří jeho extrémní formy - terorismus, diktátorské režimy nebo utlačování žen. Tato kniha se pokouší tento jednostranný pohled poopravit: poukazuje na myšlenkovou bohatost a komplexnost islámského učení v otázkách věroučných, ale i právních či etických. Podává přehled dějin islámu od Muhammadova vystoupení přes rozrůznění šířící se nové víry v tak odlišných místech světa, jako je Arabský poloostrov, severní Afrika, Persie a Indie. Evropskému čtenáři poskytuje příležitost uvědomit si tváří v tvář jinému svou vlastní identitu.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/islam/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287658/kniha4u/80.webp</IMGURL>
-    <PRICE_VAT>310</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-    <ISBN>9788073911553</ISBN>
-  </SHOPITEM>
-  <SHOPITEM>
     <ITEM_ID>81_BOX1</ITEM_ID>
     <PRODUCTNAME>Malý lexikon pověr - Bandini, Ditte</PRODUCTNAME>
     <DESCRIPTION>Chcete-li vědět, jak od sebe odejmout rýmu, které noci jsou nejvhodnější pro nahlédnutí do budoucnosti, kdy nejlépe působí milostná kouzla nebo proč kukačka přináší štěstí, měli byste použít vědění našich předků. Autoři tato zaříkadla, rituály, věštby a záznamy shromáždili a názorně, napínavě a zábavně vyprávějí o kouzelných silách, předurčeních a podivných zvycích, které utvářely každodenní život. (Zdroj anotace: obalkyknih.cz)</DESCRIPTION>
@@ -217,5 +207,15 @@ Závěr knihy pak tvoří kapitola o elektronických reprodukčních zařízení
     <PRICE_VAT>80</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
     <ISBN>9788073041564</ISBN>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>104_BOX1</ITEM_ID>
+    <PRODUCTNAME>Encyklopedie politických vražd a atentátů - Sifakis, Carl</PRODUCTNAME>
+    <DESCRIPTION>Encyklopedie uvádí na 360 význačných historických (politických)osobností, které jsou řazeny abecedně podle příjmení. Jde o osoby občanského i šlechtického původu z nejrůznějších zemí světa a z různých historických období. Všechny zahrnuté osobnosti zahynuly násilnou smrtí. Jednotlivá hesla přinášejí i zajímavé údaje ze života obětí, podrobnosti o pachateli a okolnostech činu. Autor se tedy nezaměřil jen na vlastní atentát, ale seznamuje čtenáře se zajímavými historickými skutečnostmi, týkajícími se zmíněné osoby. Proto lze knihu doporučit všem zájemcům nejen o politiku, ale také o historii. Publikace přináší i padesát fotografií a užitečnou přílohu, řadící atentáty podle jednotlivých zemí. (Zdroj anotace: obalkyknih.cz)</DESCRIPTION>
+    <URL>https://kniha4u.cz/kniha/encyklopedie-politickych-vrazd-a-atentatu/</URL>
+    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287069/kniha4u/104.webp</IMGURL>
+    <PRICE_VAT>80</PRICE_VAT>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <ISBN>8070335270</ISBN>
   </SHOPITEM>
 </SHOP>
