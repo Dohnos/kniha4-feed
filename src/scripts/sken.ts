@@ -41,6 +41,61 @@ const bezDiakritiky = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").
 const cislice = (s: string) => s.replace(/[^0-9Xx]/g, "").toUpperCase();
 const knih = (n: number) => `${n} ${n === 1 ? "kniha" : n >= 2 && n <= 4 ? "knihy" : "knih"}`;
 
+/* ---------- přihlášení (Cloudflare Worker, složka `prostrednik-sken/`) ----------
+   Jméno a heslo zná jen Worker; telefon si drží podepsaný token (90 dní), takže aplikace jde otevřít i bez signálu.
+   Prázdné „skenApi“ ve web.config.json = bez přihlášení a bez cen z Trhu knih. */
+
+const API = document.body.dataset.api ?? "";
+const prihlaseni = $<HTMLDialogElement>("#prihlaseni");
+const token = () => localStorage.getItem("token") ?? "";
+const jePrihlasen = () => !API || Number(token().split(".")[0]) > Date.now();
+
+function ukazPrihlaseni() {
+  const ok = jePrihlasen();
+  document.body.classList.toggle("zamceno", !ok);
+  $("#odhlasit").hidden = !API || !ok;
+  if (ok) return prihlaseni.open && prihlaseni.close();
+  if (!prihlaseni.open) prihlaseni.showModal();
+}
+prihlaseni.addEventListener("cancel", (e) => e.preventDefault());
+prihlaseni.addEventListener("close", ukazPrihlaseni); // zavřít jde jen přihlášením
+function odhlas() {
+  localStorage.removeItem("token");
+  ukazPrihlaseni();
+}
+$("#odhlasit").addEventListener("click", () => confirm("Odhlásit se? Knihy uložené v telefonu zůstanou.") && odhlas());
+
+$<HTMLFormElement>("#prihlaseni-obsah").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target as HTMLFormElement;
+  const chyba = $("#prihlaseni-chyba");
+  const tl = f.querySelector<HTMLButtonElement>("button")!;
+  tl.disabled = true;
+  chyba.hidden = true;
+  try {
+    const o = await fetch(`${API}/prihlaseni`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(f))),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const data = await o.json();
+    if (o.ok) {
+      localStorage.setItem("token", data.token);
+      f.reset();
+      ukazPrihlaseni();
+      if (formular.open) nactiPodleIsbn(); // přihlášení vypršelo u rozepsané knihy
+    } else chyba.textContent = data.chyba;
+    chyba.hidden = o.ok;
+  } catch {
+    chyba.textContent = "Přihlášení se nepovedlo – zkontrolujte připojení a zkuste znovu.";
+    chyba.hidden = false;
+  } finally {
+    tl.disabled = false;
+  }
+});
+ukazPrihlaseni();
+
 /* ---------- úložiště (IndexedDB) ---------- */
 
 const db = new Promise<IDBDatabase>((hotovo, chyba) => {
@@ -235,6 +290,7 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   const novy = !sken.id;
   $("#formular-nadpis").textContent = novy ? (sken.typ === "kod" ? "Naskenovaná kniha" : "Kniha bez kódu") : "Upravit";
   $("#pole-kod").hidden = sken.typ !== "kod";
+  $("#list-telo").classList.toggle("s-kodem", sken.typ === "kod");
   $("#pole-nazev").hidden = sken.typ !== "nazev";
   pole("nazev").required = sken.typ === "nazev";
   $("#formular-smazat").hidden = novy;
@@ -256,6 +312,7 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   formular.showModal();
   $("#list-telo").scrollTop = 0;
   vrstvaOtevrena();
+  nactiPodleIsbn();
   if (sken.typ === "nazev" && novy) pole("nazev").focus();
 }
 
@@ -446,6 +503,7 @@ function ukazVydani(v: Vydani | null) {
   $("#vydani-blok").hidden = !PROSTREDNIK;
   $("#vydani-najit-popis").textContent = upravovany?.cizi ? "Cizojazyčná – AbeBooks, Goodreads, Booklooker" : "Databáze knih a Trh knih – ověřte rok a nakladatele";
   $("#vydani-najit").hidden = !!v;
+  $("#vydani-najit").classList.remove("hleda");
   $("#vydani-karta").hidden = !v;
   if (!v) return;
   const obalka = $<HTMLImageElement>("#vydani-karta-obalka");
@@ -546,6 +604,13 @@ function vykresliVydani() {
   $("#vydani-seznam").scrollTop = 0;
 }
 
+async function stahniVydani(dotaz: string, cizi: boolean): Promise<Vydani[]> {
+  const o = await fetch(`${PROSTREDNIK}/vydani?q=${encodeURIComponent(dotaz)}${cizi ? "&cizi=1" : ""}`, { signal: AbortSignal.timeout(30_000) });
+  const data = await o.json();
+  if (!o.ok || !Array.isArray(data.vydani)) throw new Error(data.chyba);
+  return (data.vydani as Vydani[]).filter((v) => ODKAZ_PORTALU.test(v.odkaz));
+}
+
 async function hledejVydani(dotaz: string) {
   const cislo = ++cisloHledani;
   const cizi = !!upravovany?.cizi;
@@ -558,10 +623,7 @@ async function hledejVydani(dotaz: string) {
   vykresliZalozky(true);
   let vydani: Vydani[];
   try {
-    const o = await fetch(`${PROSTREDNIK}/vydani?q=${encodeURIComponent(dotaz)}${cizi ? "&cizi=1" : ""}`, { signal: AbortSignal.timeout(30_000) });
-    const data = await o.json();
-    if (!o.ok || !Array.isArray(data.vydani)) throw new Error(data.chyba);
-    vydani = (data.vydani as Vydani[]).filter((v) => ODKAZ_PORTALU.test(v.odkaz));
+    vydani = await stahniVydani(dotaz, cizi);
   } catch {
     if (cislo === cisloHledani) {
       stav.textContent = navigator.onLine ? "Portály teď neodpovídají – zkuste Hledat znovu." : "Jste bez internetu – vydání vyberete později (klepněte na knihu v seznamu).";
@@ -661,13 +723,16 @@ $("#vydani-zpet").addEventListener("click", () => {
   zavriNahledVydani();
   vlastniKrokZpet();
 });
-$("#vydani-potvrdit").addEventListener("click", () => {
-  const v = nahledVydani;
-  if (!v || !upravovany) return;
+/** Přenese vydání do formuláře. U knihy s kódem jsou pole skrytá, ale uloží se – seznam pak ukáže název místo EAN. */
+function pouzijVydani(v: Vydani) {
+  if (!upravovany) return;
   upravovany.vydani = v;
-  // U knihy s kódem jsou pole skrytá, ale uloží se – seznam pak ukáže název místo EAN.
   for (const k of ["nazev", "autor", "rok"] as const) if (v[k]) pole(k).value = v[k];
   ukazVydani(v);
+}
+$("#vydani-potvrdit").addEventListener("click", () => {
+  if (!nahledVydani || !upravovany) return;
+  pouzijVydani(nahledVydani);
   aktualizujUpozorneni();
   oznacRadky();
   navigator.vibrate?.(25);
@@ -680,6 +745,95 @@ vydaniOkno.addEventListener("close", () => {
   const uroven = history.state?.k4u ?? 0;
   if (uroven >= 2) vlastniKrokZpet(uroven - 1);
 });
+
+/* ---------- naskenované ISBN: údaje z Databáze knih a ceny z Trhu knih samy, bez klepnutí ---------- */
+
+const isbnKnihy = () => {
+  const kod = cislice(pole("ean").value);
+  return upravovany?.typ === "kod" && !upravovany.cizi && /^(97[89]\d{10}|\d{9}[\dX])$/.test(kod) ? kod : "";
+};
+
+function nactiPodleIsbn() {
+  const isbn = isbnKnihy();
+  $("#ceny").hidden = !isbn;
+  pole("cena").placeholder = "doplní PC";
+  if (!isbn) return;
+  nactiCeny(isbn);
+  if (PROSTREDNIK && upravovany!.vydani === undefined) nactiUdaje(isbn); // null = vydání odebrané ručně
+}
+// Kód zadaný nebo opravený ručně: údaje předchozího kódu už neplatí.
+pole("ean").addEventListener("change", () => {
+  if (!upravovany) return;
+  upravovany.vydani = undefined;
+  for (const k of ["nazev", "autor", "rok"] as const) pole(k).value = "";
+  ukazVydani(null);
+  nactiPodleIsbn();
+});
+
+/** Údaje se u ISBN berou vždy z Databáze knih – jen z vydání nalezeného přesně podle kódu. */
+async function nactiUdaje(isbn: string) {
+  const kniha = upravovany!;
+  const popis = $("#vydani-najit-popis");
+  const plati = () => upravovany === kniha && formular.open && isbnKnihy() === isbn;
+  popis.textContent = "Načítám údaje z Databáze knih…";
+  $("#vydani-najit").classList.add("hleda");
+  let v: Vydani | undefined;
+  let zprava = "V Databázi knih podle ISBN není – klepněte a vyberte ručně";
+  try {
+    v = (await stahniVydani(isbn, false)).find((x) => x.zdroj === "databazeknih" && x.podleKodu);
+  } catch {
+    zprava = navigator.onLine ? "Databáze knih teď neodpovídá – klepnutím zkuste znovu" : "Bez internetu – údaje se načtou, až knihu znovu otevřete";
+  }
+  if (plati()) {
+    if (kniha.vydani !== undefined) return; // mezitím vybrané ručně
+    if (v) return pouzijVydani(v);
+    popis.textContent = zprava;
+    $("#vydani-najit").classList.remove("hleda");
+  } else if (v) {
+    // Kniha uložená dřív, než údaje dorazily (rychlé „Uložit + skenovat“).
+    const ulozena = (await vsechny()).find((s) => s.id === kniha.id);
+    if (!ulozena || ulozena.vydani !== undefined || cislice(ulozena.ean) !== isbn || (upravovany?.id === kniha.id && formular.open)) return;
+    await uloz({ ...ulozena, vydani: v, nazev: v.nazev, autor: v.autor, rok: v.rok });
+    vykresli();
+  }
+}
+
+type Ceny = { nalezeno: boolean; odkaz: string; nabidky: { cena: number; vase: boolean }[]; antikvariat: { nazev: string; cena: number } | null };
+
+/** Rozptyl cen z nabídek na Trhu knih; Google automatické dotazy blokuje, proto odkaz s připraveným hledáním. */
+async function nactiCeny(isbn: string) {
+  const kniha = upravovany;
+  const rozptyl = $("#ceny-rozptyl");
+  const nabidky = $("#ceny-nabidky");
+  const odkazy = (trh: string) =>
+    $("#ceny-odkazy").replaceChildren(odkazVen("Trh knih", trh), odkazVen("Google", `https://www.google.com/search?q=${encodeURIComponent(`${isbn} kniha cena`)}`));
+  odkazy(`https://www.trhknih.cz/hledat?q=${isbn}`);
+  nabidky.textContent = "";
+  rozptyl.textContent = API ? "Načítám ceny…" : "";
+  if (!API) return;
+  let data: Ceny | null = null;
+  try {
+    const o = await fetch(`${API}/ceny?ean=${isbn}`, { headers: { Authorization: `Bearer ${token()}` }, signal: AbortSignal.timeout(20_000) });
+    if (o.status === 401) odhlas();
+    if (o.ok) data = await o.json();
+  } catch {
+    // bez signálu – ukáže se hláška níž
+  }
+  if (upravovany !== kniha || isbnKnihy() !== isbn) return;
+  if (!data) return void (rozptyl.textContent = navigator.onLine ? "ceny se nenačetly" : "bez internetu");
+  if (ODKAZ_PORTALU.test(data.odkaz)) odkazy(data.odkaz);
+  const n = data.nabidky;
+  if (n.length) {
+    const [od, az] = [n[0].cena, n.at(-1)!.cena];
+    const rozsah = od === az ? `${od}` : `${od}–${az}`;
+    rozptyl.textContent = `${rozsah} Kč · ${nabidek(n.length)}`;
+    pole("cena").placeholder = rozsah;
+  } else rozptyl.textContent = data.nalezeno ? "teď nikdo nenabízí" : "kniha nenalezena";
+  nabidky.textContent = [
+    n.length > 1 || n[0]?.vase ? n.map((x) => `${x.cena}${x.vase ? " (vaše)" : ""}`).join(" · ") : "",
+    data.antikvariat ? `${data.antikvariat.nazev}: ${data.antikvariat.cena} Kč` : "",
+  ].filter(Boolean).join("\n");
+}
 
 /* ---------- ořez obálky na poměr 2 : 3 (jako obálky na webu) ---------- */
 

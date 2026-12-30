@@ -18,6 +18,9 @@ export const OPONA = Boolean((nastaveni as { opona?: boolean }).opona);
 /** Prostředník pro /sken/ (Cloudflare Worker, složka `prostrednik/`) – hledání vydání. Prázdný = tlačítko se skryje. */
 export const PROSTREDNIK = String((nastaveni as { prostrednik?: string }).prostrednik ?? "").replace(/\/+$/, "");
 
+/** Přihlášení do /sken/ a ceny z Trhu knih (Cloudflare Worker, složka `prostrednik-sken/`). Prázdné = bez přihlášení a cen. */
+export const SKEN_API = String((nastaveni as { skenApi?: string }).skenApi ?? "").replace(/\/+$/, "");
+
 /** Provozovatel e-shopu (obchodní podmínky, ochrana údajů, patička, e-maily). Prázdné údaje se nevypisují. */
 export const PROVOZOVATEL: { jmeno: string; ico: string; adresa: string; platceDph: boolean } = {
   jmeno: "", ico: "", adresa: "", platceDph: false,

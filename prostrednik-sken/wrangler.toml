@@ -1,0 +1,16 @@
+# Kniha4U Sken – přihlášení a ceny z Trhu knih. Nasazení: viz CTI-ME.md.
+# Samostatný Worker: prostředníka „kniha4u-vydani“ (hledání vydání) nijak nemění.
+name = "kniha4u-sken"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+WEBY = "https://kniha4u.cz,https://www.kniha4u.cz"
+PRODEJCE = "Kniha4U" # vlastní profil na Trhu knih – jeho nabídky se v cenách označí
+
+# Nejvýš 5 pokusů o přihlášení za minutu z jedné IP adresy.
+[[ratelimits]]
+name = "POKUSY"
+namespace_id = "4001"
+simple = { limit = 5, period = 60 }

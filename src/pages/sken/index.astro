@@ -4,7 +4,7 @@
  * sken EAN kamerou, kniha bez kódu (název i z fotky přes OCR), fotka obálky oříznutá na 2 : 3 (WebP), box, cena, kusy.
  * „Odeslat“ zabalí vše do ZIP (skeny.json + fotky/) – ten se na PC nahraje do aplikace Kniha4U.
  */
-import { PROSTREDNIK, odkaz, soubor } from "../../lib/web";
+import { PROSTREDNIK, SKEN_API, odkaz, soubor } from "../../lib/web";
 import "../../styles/sken.css";
 ---
 
@@ -23,7 +23,7 @@ import "../../styles/sken.css";
     <link rel="icon" href={soubor("favicon.svg")} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={soubor("apple-touch-icon.png")} />
   </head>
-  <body data-rejstrik={soubor("hledani.json")} data-sw={soubor("sken-sw.js")} data-scope={odkaz("sken")} data-ocr={soubor("ocr")} data-prostrednik={PROSTREDNIK}>
+  <body data-rejstrik={soubor("hledani.json")} data-sw={soubor("sken-sw.js")} data-scope={odkaz("sken")} data-ocr={soubor("ocr")} data-prostrednik={PROSTREDNIK} data-api={SKEN_API} class:list={{ zamceno: SKEN_API }}>
     <header class="hlava">
       <div class="hlava-obsah">
         <div>
@@ -44,6 +44,8 @@ import "../../styles/sken.css";
       <strong>Naskenujte první knihu</strong>
       <p>Kamerou načtěte čárový kód. Starší knihy bez kódu přidejte názvem – nebo ho vyfoťte.<br />Vše se ukládá v telefonu, dokud to neodešlete.</p>
     </div>
+
+    <button class="odhlasit" id="odhlasit" type="button" hidden>Odhlásit se</button>
 
     <nav class="akce">
       <button class="tl tl-velke" id="skenovat">
@@ -179,7 +181,13 @@ import "../../styles/sken.css";
               </div>
             </div>
           </div>
-          <label><span>Poznámka</span><input name="poznamka" autocomplete="off" placeholder="např. poškozený přebal" /></label>
+          <!-- Jen u ISBN: rozptyl cen z nabídek na Trhu knih a odkaz na Google -->
+          <div class="ceny" id="ceny" aria-live="polite" hidden>
+            <div class="ceny-hlava"><span>Trh knih</span><strong id="ceny-rozptyl"></strong></div>
+            <p id="ceny-nabidky"></p>
+            <div class="ceny-odkazy" id="ceny-odkazy"></div>
+          </div>
+          <label class="pole-poznamka"><span>Poznámka</span><input name="poznamka" autocomplete="off" placeholder="např. poškozený přebal" /></label>
         </div>
 
         <div class="list-tlacitka">
@@ -238,6 +246,17 @@ import "../../styles/sken.css";
           <button type="button" class="tl" id="vydani-potvrdit">Tohle je ono</button>
         </div>
       </div>
+    </dialog>
+
+    <!-- Přihlášení (jen když je v web.config.json vyplněné „skenApi“) -->
+    <dialog class="prihlaseni" id="prihlaseni" aria-labelledby="prihlaseni-nadpis">
+      <form id="prihlaseni-obsah">
+        <h1 id="prihlaseni-nadpis">Kniha4U Sken</h1>
+        <label><span>Jméno</span><input name="jmeno" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required /></label>
+        <label><span>Heslo</span><input name="heslo" type="password" autocomplete="current-password" enterkeyhint="go" required /></label>
+        <p class="prihlaseni-chyba" id="prihlaseni-chyba" role="alert" hidden></p>
+        <button class="tl tl-velke" type="submit">Přihlásit se</button>
+      </form>
     </dialog>
 
     <div class="toast" id="toast" hidden></div>

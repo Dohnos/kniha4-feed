@@ -452,3 +452,35 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .vydani-volba small { color: var(--slaby); font-size: 0.84rem; }
 
 .napoveda { margin-top: -4px; color: var(--slaby); font-size: 0.82rem; line-height: 1.35; }
+
+/* ---------- naskenované ISBN: ceny z Trhu knih ---------- */
+/* U knihy s kódem jsou údaje a ceny hned pod boxem, obálka a EAN až pod nimi. */
+.list-telo.s-kodem :is(.foto, .pole-kod) { order: 1; }
+.list-telo.s-kodem .pole-poznamka { order: 2; }
+.vydani-najit.hleda { opacity: 0.65; }
+.ceny { display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--linka); background: var(--pozadi); }
+.ceny-hlava { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.ceny-hlava span { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; color: var(--slaby); }
+.ceny-hlava strong { font-size: 1.1rem; }
+.ceny p { margin: 0; color: var(--slaby); font-size: 0.88rem; white-space: pre-line; }
+.ceny p:empty { display: none; }
+.ceny-odkazy { display: flex; gap: 8px; margin-top: 2px; }
+.ceny-odkazy a {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 12px;
+  border: 1px solid var(--linka); background: var(--plocha); color: var(--text); font-size: 0.92rem; font-weight: 650; text-decoration: none;
+}
+.ceny-odkazy svg { width: 15px; height: 15px; }
+
+/* ---------- přihlášení ---------- */
+body.zamceno > :not(.prihlaseni) { visibility: hidden; }
+.prihlaseni { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--pozadi); color: var(--text); }
+.prihlaseni[open] { display: grid; place-items: center; }
+.prihlaseni::backdrop { background: var(--pozadi); }
+.prihlaseni form { display: grid; gap: 14px; width: min(100% - 40px, 360px); padding: 24px 0; }
+.prihlaseni h1 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -0.02em; }
+.prihlaseni label { display: grid; gap: 5px; }
+.prihlaseni label span { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; color: var(--slaby); }
+.prihlaseni input { width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--linka); border-radius: 14px; background: var(--plocha); outline: none; font-size: 1.05rem; }
+.prihlaseni input:focus { border-color: var(--text); }
+.prihlaseni-chyba { margin: 0; color: var(--pozor); font-weight: 600; }
+.odhlasit { display: block; margin: 8px auto 0; padding: 10px 16px; border: 0; background: none; color: var(--slaby); font-size: 0.86rem; text-decoration: underline; cursor: pointer; }
