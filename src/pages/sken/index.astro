@@ -149,7 +149,8 @@ import "../../styles/sken.css";
               <label><span>Autor</span><input name="autor" autocomplete="off" /></label>
               <label class="uzke"><span>Rok</span><input name="rok" inputmode="numeric" maxlength="4" /></label>
             </div>
-            <small class="napoveda">Rok vydání a autor pomůžou na PC vybrat přesné vydání (Trh knih / Databáze knih).</small>
+            <button type="button" class="chybi" id="chybi" hidden></button>
+            <small class="napoveda">Podle názvu, autora a roku se kniha sama najde na Trhu knih a ukážou se ceny.</small>
           </div>
 
           <!-- Vydání z Databáze knih / Trhu knih (přes prostředníka) – kontrola roku a nakladatele přímo u regálu -->
@@ -181,10 +182,13 @@ import "../../styles/sken.css";
               </div>
             </div>
           </div>
-          <!-- Jen u ISBN: rozptyl cen z nabídek na Trhu knih a odkaz na Google -->
+          <!-- Rozptyl cen z nabídek na Trhu knih a odkaz na Google; bez ISBN i výběr, která kniha to je -->
           <div class="ceny" id="ceny" aria-live="polite" hidden>
             <div class="ceny-hlava"><span>Trh knih</span><strong id="ceny-rozptyl"></strong></div>
             <p id="ceny-nabidky"></p>
+            <div class="trh-vybrane" id="trh-vybrane" hidden><span id="trh-vybrane-udaje"></span><button type="button" class="vydani-mini" id="trh-neni">Není to ono</button></div>
+            <div class="trh-vyber" id="trh-vyber" hidden></div>
+            <p id="ceny-jina"></p>
             <div class="ceny-odkazy" id="ceny-odkazy"></div>
           </div>
           <label class="pole-poznamka"><span>Poznámka</span><input name="poznamka" autocomplete="off" placeholder="např. poškozený přebal" /></label>

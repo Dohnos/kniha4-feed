@@ -21,6 +21,7 @@ type Sken = {
   foto: Blob | null;
   kdy: string;
   vydani?: Vydani | null; // vybrané v telefonu (Databáze knih / Trh knih / AbeBooks)
+  trhKnih?: TrhVydani | null; // kniha bez ISBN: která to na Trhu knih je (null = navržená odmítnutá)
   cizi?: boolean; // cizojazyčná kniha (vlajka EU) – vydání z AbeBooks, PC hledá tamtéž
 };
 
@@ -30,6 +31,9 @@ type Vydani = {
   odkaz: string; nazev: string; autor: string; rok: string; nakladatel: string; obalka: string;
   jazyk?: string; isbn?: string; vazba?: string; nabidek?: number; podleKodu?: boolean;
 };
+
+/** Vydání na Trhu knih od Workeru `prostrednik-sken` (/hledej). `cena` = nejnižší nabídka, 0 = nikdo nenabízí. */
+type TrhVydani = { id: string; odkaz: string; nazev?: string; podtitul?: string; autor?: string; rok?: string; nakladatel?: string; obalka?: string; cena?: number };
 
 const TEXTOVA_POLE = ["ean", "nazev", "autor", "rok", "box", "cena", "poznamka"] as const;
 
@@ -84,7 +88,7 @@ $<HTMLFormElement>("#prihlaseni-obsah").addEventListener("submit", async (e) => 
       localStorage.setItem("token", data.token);
       f.reset();
       ukazPrihlaseni();
-      if (formular.open) nactiPodleIsbn(); // přihlášení vypršelo u rozepsané knihy
+      if (formular.open) nactiPodleIsbn(), hledejNaTrhu(); // přihlášení vypršelo u rozepsané knihy
     } else chyba.textContent = data.chyba;
     chyba.hidden = o.ok;
   } catch {
@@ -313,6 +317,7 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   $("#list-telo").scrollTop = 0;
   vrstvaOtevrena();
   nactiPodleIsbn();
+  hledejNaTrhu();
   if (sken.typ === "nazev" && novy) pole("nazev").focus();
 }
 
@@ -452,6 +457,7 @@ formular.addEventListener("close", async () => {
   if (sken.typ === "nazev" && !sken.nazev) return toast("Chybí název");
   urlFotek.delete(sken.id);
   await uloz(sken);
+  dohledejUlozenou(sken);
   zapamatujBox(sken.box);
   navigator.vibrate?.(25);
   toast("Uloženo");
@@ -729,6 +735,9 @@ function pouzijVydani(v: Vydani) {
   upravovany.vydani = v;
   for (const k of ["nazev", "autor", "rok"] as const) if (v[k]) pole(k).value = v[k];
   ukazVydani(v);
+  if (v.zdroj === "trhknih") upravovany.trhKnih = { id: v.odkaz.split("/").at(-1)!, odkaz: v.odkaz, nazev: v.nazev, autor: v.autor, rok: v.rok, nakladatel: v.nakladatel };
+  else if (upravovany.typ === "nazev") upravovany.trhKnih = undefined;
+  hledejNaTrhu();
 }
 $("#vydani-potvrdit").addEventListener("click", () => {
   if (!nahledVydani || !upravovany) return;
@@ -800,13 +809,29 @@ async function nactiUdaje(isbn: string) {
 
 type Ceny = { nalezeno: boolean; odkaz: string; nabidky: { cena: number; vase: boolean }[]; antikvariat: { nazev: string; cena: number } | null };
 
-/** Rozptyl cen z nabídek na Trhu knih; Google automatické dotazy blokuje, proto odkaz s připraveným hledáním. */
+/** Google automatické dotazy blokuje, proto jen odkaz s připraveným hledáním. */
+const odkazyNaCeny = (trh: string, dotaz: string) =>
+  $("#ceny-odkazy").replaceChildren(odkazVen("Trh knih", trh), odkazVen("Google", `https://www.google.com/search?q=${encodeURIComponent(`${dotaz} kniha cena`)}`));
+
+/** Rozptyl cen z nabídek na Trhu knih a nápověda v poli Cena. */
+function ukazNabidky({ nabidky: n, antikvariat }: Pick<Ceny, "nabidky" | "antikvariat">) {
+  if (n.length) {
+    const [od, az] = [n[0].cena, n.at(-1)!.cena];
+    const rozsah = od === az ? `${od}` : `${od}–${az}`;
+    $("#ceny-rozptyl").textContent = `${rozsah} Kč · ${nabidek(n.length)}`;
+    pole("cena").placeholder = rozsah;
+  } else $("#ceny-rozptyl").textContent = "teď nikdo nenabízí";
+  $("#ceny-nabidky").textContent = [
+    n.length > 1 || n[0]?.vase ? n.map((x) => `${x.cena}${x.vase ? " (vaše)" : ""}`).join(" · ") : "",
+    antikvariat ? `${antikvariat.nazev}: ${antikvariat.cena} Kč` : "",
+  ].filter(Boolean).join("\n");
+}
+
 async function nactiCeny(isbn: string) {
   const kniha = upravovany;
   const rozptyl = $("#ceny-rozptyl");
   const nabidky = $("#ceny-nabidky");
-  const odkazy = (trh: string) =>
-    $("#ceny-odkazy").replaceChildren(odkazVen("Trh knih", trh), odkazVen("Google", `https://www.google.com/search?q=${encodeURIComponent(`${isbn} kniha cena`)}`));
+  const odkazy = (trh: string) => odkazyNaCeny(trh, isbn);
   odkazy(`https://www.trhknih.cz/hledat?q=${isbn}`);
   nabidky.textContent = "";
   rozptyl.textContent = API ? "Načítám ceny…" : "";
@@ -822,17 +847,161 @@ async function nactiCeny(isbn: string) {
   if (upravovany !== kniha || isbnKnihy() !== isbn) return;
   if (!data) return void (rozptyl.textContent = navigator.onLine ? "ceny se nenačetly" : "bez internetu");
   if (ODKAZ_PORTALU.test(data.odkaz)) odkazy(data.odkaz);
-  const n = data.nabidky;
-  if (n.length) {
-    const [od, az] = [n[0].cena, n.at(-1)!.cena];
-    const rozsah = od === az ? `${od}` : `${od}–${az}`;
-    rozptyl.textContent = `${rozsah} Kč · ${nabidek(n.length)}`;
-    pole("cena").placeholder = rozsah;
-  } else rozptyl.textContent = data.nalezeno ? "teď nikdo nenabízí" : "kniha nenalezena";
-  nabidky.textContent = [
-    n.length > 1 || n[0]?.vase ? n.map((x) => `${x.cena}${x.vase ? " (vaše)" : ""}`).join(" · ") : "",
-    data.antikvariat ? `${data.antikvariat.nazev}: ${data.antikvariat.cena} Kč` : "",
-  ].filter(Boolean).join("\n");
+  ukazNabidky(data);
+  if (!data.nalezeno) rozptyl.textContent = "kniha nenalezena";
+}
+
+/* ---------- kniha bez ISBN: na Trhu knih podle názvu, autora a roku ----------
+   Ceny se ukážou samy jen u jediného vydání, kde sedí všechno. Jinak vybírá uživatel – vydání z jiného roku
+   může stát úplně jinak. Vybrané vydání (`trhKnih`) jde v ZIPu do PC, které k němu přidá nabídku. */
+
+type Hledani = {
+  vybrane: TrhVydani | null; vydani: TrhVydani[]; ceny: Ceny | null; odkaz: string;
+  jina: { rok: string; nakladatel: string; cena: number; odkaz: string }[];
+};
+const POPIS_POLE = { nazev: "název", autor: "autora", rok: "rok" } as const;
+type KlicPole = keyof typeof POPIS_POLE;
+const KLICE = Object.keys(POPIS_POLE) as KlicPole[];
+let casovacTrhu = 0;
+let cisloTrhu = 0; // starší hledání, které doběhne později, už nic nevykreslí
+let moznostiTrhu: TrhVydani[] = [];
+
+const udajeKnihy = () => Object.fromEntries(KLICE.map((k) => [k, pole(k).value.trim()])) as Record<KlicPole, string>;
+const jeRok = (rok: string) => /^(1[4-9]|20)\d\d$/.test(rok);
+
+/** Co chybí, aby šla kniha poznat jistě – pole se zvýrazní a klepnutí na hlášku do prvního skočí. */
+function ukazChybi() {
+  const u = udajeKnihy();
+  const zacato = KLICE.some((k) => u[k]);
+  const chybi = zacato && upravovany?.typ === "nazev" && !upravovany.cizi && !upravovany.trhKnih ? KLICE.filter((k) => (k === "rok" ? !jeRok(u.rok) : !u[k])) : [];
+  for (const k of KLICE) pole(k).classList.toggle("chybi-pole", chybi.includes(k));
+  const el = $("#chybi");
+  el.hidden = !chybi.length;
+  el.textContent = chybi.length ? `Doplňte ${chybi.map((k) => POPIS_POLE[k]).join(" a ").replace(/ a (?=.* a )/, ", ")} – bez toho knihu na Trhu knih nepoznám jistě.` : "";
+}
+$("#chybi").addEventListener("click", () => {
+  const prvni = KLICE.map((k) => pole(k)).find((p) => p.classList.contains("chybi-pole"));
+  prvni?.focus();
+  prvni?.select();
+});
+
+/** Opravený údaj = jiná kniha: dosavadní vybrané vydání neplatí a hledá se znovu. */
+function udajeZmeneny(zaMs = 900) {
+  if (upravovany?.typ !== "nazev") return;
+  upravovany.trhKnih = undefined;
+  cisloTrhu++;
+  ukazChybi();
+  clearTimeout(casovacTrhu);
+  casovacTrhu = setTimeout(hledejNaTrhu, zaMs);
+}
+for (const k of KLICE) pole(k).addEventListener("input", () => udajeZmeneny());
+
+/** Dotaz na Worker; null = bez signálu nebo Trh knih neodpovídá. */
+async function dotazNaTrh(u: Record<KlicPole, string>, id = ""): Promise<Hledani | null> {
+  try {
+    const dotaz = new URLSearchParams({ nazev: u.nazev, autor: u.autor, rok: jeRok(u.rok) ? u.rok : "", vydani: id });
+    const o = await fetch(`${API}/hledej?${dotaz}`, { headers: { Authorization: `Bearer ${token()}` }, signal: AbortSignal.timeout(30_000) });
+    if (o.status === 401) odhlas();
+    return o.ok ? await o.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function hledejNaTrhu() {
+  clearTimeout(casovacTrhu);
+  if (!upravovany || upravovany.typ !== "nazev") {
+    $("#ceny-jina").textContent = "";
+    $("#trh-vybrane").hidden = $("#trh-vyber").hidden = true;
+    return;
+  }
+  const kniha = upravovany;
+  const cislo = ++cisloTrhu;
+  const u = udajeKnihy();
+  const plati = () => cislo === cisloTrhu && upravovany === kniha && formular.open;
+  const text = [u.nazev, u.autor, u.rok].filter(Boolean).join(" ");
+  ukazChybi();
+  ukazVyberTrhu(null);
+  pole("cena").placeholder = "doplní PC";
+  $("#ceny-nabidky").textContent = "";
+  $("#ceny").hidden = !!kniha.cizi || u.nazev.length < 2;
+  if ($("#ceny").hidden) return;
+  odkazyNaCeny(kniha.trhKnih?.odkaz ?? `https://www.trhknih.cz/hledat?q=${encodeURIComponent([u.nazev, u.autor].filter(Boolean).join(" "))}`, text);
+  $("#ceny-rozptyl").textContent = API ? "Hledám…" : "";
+  if (!API) return;
+
+  const data = await dotazNaTrh(u, kniha.trhKnih?.id);
+  if (!plati()) return;
+  if (!data) return void ($("#ceny-rozptyl").textContent = navigator.onLine ? "ceny se nenačetly" : "bez internetu");
+  moznostiTrhu = data.vydani;
+  // Odmítnuté vydání (null) se samo znovu nevybere.
+  if (data.vybrane && kniha.trhKnih !== null) {
+    kniha.trhKnih = { ...kniha.trhKnih, ...data.vybrane };
+    ukazChybi();
+    ukazVyberTrhu(kniha.trhKnih);
+    if (ODKAZ_PORTALU.test(data.odkaz)) odkazyNaCeny(data.odkaz, text);
+    if (data.ceny) ukazNabidky(data.ceny);
+    else $("#ceny-rozptyl").textContent = "ceny se nenačetly";
+  } else {
+    ukazVyberTrhu(null, jeRok(u.rok) && !moznostiTrhu.some((v) => v.rok === u.rok) ? `Z roku ${u.rok} tam není – jen jiná vydání:` : "Která to je? Porovnejte rok a nakladatele:");
+    $("#ceny-rozptyl").textContent = moznostiTrhu.length ? "vyberte knihu" : "kniha nenalezena";
+    if (!moznostiTrhu.length) $("#ceny-nabidky").textContent = "Zkontrolujte název a autora – po opravě hledám znovu.";
+  }
+  // Málo nabídek: pro představu i jiná vydání, ale jasně oddělená od cen téhle knihy.
+  const malo = !data.vybrane || (data.ceny?.nabidky.length ?? 0) < 2;
+  $("#ceny-jina").textContent = malo && data.jina.length && (data.vybrane || !moznostiTrhu.some((v) => v.cena))
+    ? `Jiná vydání (jen orientačně): ${data.jina.map((v) => `${v.rok || "bez roku"} od ${v.cena} Kč`).join(" · ")}` : "";
+}
+
+/** Vybraná kniha s „Není to ono“, nebo možnosti k výběru. */
+function ukazVyberTrhu(vybrane: TrhVydani | null, nadpis = "") {
+  $("#ceny-jina").textContent = "";
+  $("#trh-vybrane").hidden = !vybrane;
+  $("#trh-vybrane-udaje").textContent = vybrane ? [vybrane.nazev, vybrane.rok, vybrane.nakladatel].filter(Boolean).join(" · ") || "Vybraná kniha" : "";
+  const vyber = $("#trh-vyber");
+  vyber.hidden = !!vybrane || !nadpis || !moznostiTrhu.length;
+  if (vyber.hidden) return vyber.replaceChildren();
+  vyber.replaceChildren(
+    Object.assign(document.createElement("small"), { textContent: nadpis }),
+    ...moznostiTrhu.map((v) => {
+      const tl = Object.assign(document.createElement("button"), { type: "button", className: "trh-moznost", onclick: () => vyberNaTrhu(v) });
+      const obalka = Object.assign(document.createElement("span"), { className: "nahled" });
+      if (v.obalka) obalka.append(Object.assign(document.createElement("img"), { src: v.obalka, alt: "", loading: "lazy", referrerPolicy: "no-referrer" }));
+      else obalka.append(Object.assign(document.createElement("b"), { textContent: (v.nazev ?? "?").charAt(0).toUpperCase() }));
+      const popis = Object.assign(document.createElement("span"), { className: "trh-popis" });
+      popis.append(
+        Object.assign(document.createElement("strong"), { textContent: [v.rok || "rok neuveden", v.nakladatel].filter(Boolean).join(" · ") }),
+        Object.assign(document.createElement("small"), { textContent: [v.nazev, v.podtitul].filter(Boolean).join(" – ") }),
+      );
+      tl.append(obalka, popis, Object.assign(document.createElement("span"), { className: "trh-cena", textContent: v.cena ? `od ${v.cena} Kč` : "bez nabídky" }));
+      return tl;
+    }),
+  );
+}
+
+/** Uživatel vybral knihu: rok a autor se doplní podle ní (drží ji v ruce) a načtou se její ceny. */
+function vyberNaTrhu(v: TrhVydani) {
+  if (!upravovany) return;
+  upravovany.trhKnih = v;
+  if (v.rok) pole("rok").value = v.rok;
+  if (v.autor && !pole("autor").value.trim()) pole("autor").value = v.autor;
+  navigator.vibrate?.(25);
+  hledejNaTrhu();
+}
+
+$("#trh-neni").addEventListener("click", () => {
+  if (!upravovany) return;
+  upravovany.trhKnih = null;
+  hledejNaTrhu();
+});
+
+/** Kniha uložená dřív, než hledání doběhlo (rychlé „Uložit + další“) – jistá shoda se doplní na pozadí. */
+async function dohledejUlozenou(sken: Sken) {
+  if (!API || sken.typ !== "nazev" || sken.cizi || sken.trhKnih !== undefined || !sken.nazev || !sken.autor || !jeRok(sken.rok)) return;
+  const vybrane = (await dotazNaTrh(sken))?.vybrane;
+  if (!vybrane || (upravovany?.id === sken.id && formular.open)) return;
+  const ulozena = (await vsechny()).find((s) => s.id === sken.id);
+  if (ulozena && ulozena.trhKnih === undefined && KLICE.every((k) => ulozena[k] === sken[k])) await uloz({ ...ulozena, trhKnih: vybrane });
 }
 
 /* ---------- ořez obálky na poměr 2 : 3 (jako obálky na webu) ---------- */
@@ -1145,13 +1314,24 @@ function opravCestinu(text: string) {
 
 /** Řádky textu seřazené podle velikosti písma – název bývá na obálce největší. */
 async function prectiText(soubor: File) {
+  // Rok vydání bývá na titulní straně jediný čtyřmístný letopočet; když je jich víc, rozhodne uživatel.
+  const rokZTextu = (texty: string[]) => {
+    const roky = new Set(texty.flatMap((t) => t.match(/(?<!\d)(1[5-9]\d\d|20[0-2]\d)(?!\d)/g) ?? []));
+    return roky.size === 1 ? [...roky][0] : "";
+  };
   const platno = await naPlatno(soubor, 1600, 1200);
   const { data, width, height } = platno.getContext("2d")!.getImageData(0, 0, platno.width, platno.height);
-  const radky = await ocrUloha({ sirka: width, vyska: height, data }, [data.buffer]);
-  return radky
+  const prectene = await ocrUloha({ sirka: width, vyska: height, data }, [data.buffer]);
+  const rok = rokZTextu(prectene.filter((r) => r.jistota > 0.6).map((r) => r.text));
+  const radky = prectene
     .map((r, poradi) => ({ text: vycisti(opravCestinu(r.text)), surovy: opravCestinu(r.text), vyska: r.vyska, jistota: r.jistota, poradi }))
     .filter((r) => r.text.length >= 2 && r.jistota > 0.6 && (r.text.match(/\p{L}/gu)?.length ?? 0) >= r.text.length * 0.5)
     .sort((a, b) => b.vyska - a.vyska);
+  // Autor = řádek, který je jménem některého autora z katalogu (i „Čapek Karel“).
+  const klic = (jmeno: string) => bezDiakritiky(jmeno).split(" ").sort().join(" ");
+  const autori = new Map(katalog.flatMap((k) => k.autor.split(",")).map((a) => [klic(a), a.trim()] as const).filter(([a]) => a.includes(" ")));
+  const radekAutora = radky.find((r) => autori.has(klic(r.text)));
+  return { radky, rok, radekAutora, autor: radekAutora ? autori.get(klic(radekAutora.text))! : "" };
 }
 
 /* Řádky z OCR se do názvu i autora skládají za sebe, oddělené mezerou („Všechny cesty vedou do Santiaga“).
@@ -1172,6 +1352,7 @@ function prepniRadek(klic: OcrPole, text: string) {
     .trim();
   oznacRadky();
   aktualizujUpozorneni();
+  udajeZmeneny();
   navigator.vibrate?.(15);
 }
 
@@ -1218,20 +1399,25 @@ $<HTMLInputElement>("#ocr-vstup").addEventListener("change", async (e) => {
   ocrPrubeh("Připravuji čtení textu…");
   // Fotka pro OCR se jen přečte – obálka se fotí zvlášť tlačítkem „Vyfotit obálku“.
   try {
-    const radky = await prectiText(soubor);
+    const { radky, rok, radekAutora, autor } = await prectiText(soubor);
     if (!radky.length) {
       stav.textContent = "Text se nepodařilo přečíst – zkuste ostřejší fotku zblízka";
       return;
     }
     // Název = největší text; když je na dvou řádcích stejně velkým písmem, spojí se v pořadí čtení.
     // Velká písmena se převádí až na celém názvu („BYLO NÁS“ + „PĚT“ → „Bylo nás pět“).
-    const nejvetsi = radky[0].vyska;
-    const nazev = vycisti(radky.filter((r) => r.vyska >= nejvetsi * 0.7).sort((a, b) => a.poradi - b.poradi).slice(0, 3).map((r) => r.surovy).join(" "));
+    const bezAutora = radky.length > 1 ? radky.filter((r) => r !== radekAutora) : radky;
+    const nejvetsi = bezAutora[0].vyska;
+    const nazev = vycisti(bezAutora.filter((r) => r.vyska >= nejvetsi * 0.7).sort((a, b) => a.poradi - b.poradi).slice(0, 3).map((r) => r.surovy).join(" "));
     // OCR občas ztratí háčky – když stejný název (bez diakritiky) je v katalogu, vezme se odtud přesně.
     pole("nazev").value = katalog.find((k) => k.text === bezDiakritiky(nazev))?.nazev ?? nazev;
+    // Ručně vyplněný autor a rok se nepřepisují.
+    if (autor && !pole("autor").value.trim()) pole("autor").value = autor;
+    if (rok && !pole("rok").value.trim()) pole("rok").value = rok;
     aktualizujUpozorneni();
     ukazRadky(radky);
-    stav.textContent = "Hotovo – řádky přidáte klepnutím do názvu nebo autora";
+    udajeZmeneny(0);
+    stav.textContent = "Hotovo – zkontrolujte název, autora a rok; řádky přidáte klepnutím";
     navigator.vibrate?.([30, 40, 30]);
   } catch {
     stav.textContent = "Čtení textu se nepovedlo – zkontrolujte připojení a zkuste znovu";

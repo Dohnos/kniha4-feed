@@ -484,3 +484,21 @@ body.zamceno > :not(.prihlaseni) { visibility: hidden; }
 .prihlaseni input:focus { border-color: var(--text); }
 .prihlaseni-chyba { margin: 0; color: var(--pozor); font-weight: 600; }
 .odhlasit { display: block; margin: 8px auto 0; padding: 10px 16px; border: 0; background: none; color: var(--slaby); font-size: 0.86rem; text-decoration: underline; cursor: pointer; }
+
+/* ---------- kniha bez ISBN: co chybí a která kniha na Trhu knih to je ---------- */
+.chybi {
+  padding: 11px 14px; border: 0; border-radius: 14px; background: #fff3d6; color: #6b4700;
+  font: inherit; font-size: 0.92rem; font-weight: 650; text-align: left; cursor: pointer;
+}
+input.chybi-pole { border-color: #e0a100; box-shadow: 0 0 0 2px rgb(224 161 0 / 0.25); }
+.trh-vybrane { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.92rem; font-weight: 600; }
+.trh-vyber { display: grid; gap: 8px; }
+.trh-vyber > small { color: var(--slaby); }
+.trh-moznost {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px 8px 8px;
+  border: 1px solid var(--linka); border-radius: 14px; background: var(--plocha); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.trh-moznost:active { border-color: var(--text); }
+.trh-popis { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.trh-popis small { color: var(--slaby); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trh-cena { flex: none; font-size: 0.88rem; font-weight: 650; }
