@@ -3,7 +3,7 @@
   "base": "/",
   "opona": false,
   "prostrednik": "https://kniha4u-vydani.j-dohnos-3c4.workers.dev",
-  "skenApi": "",
+  "skenApi": "https://kniha4u-sken.j-dohnos-3c4.workers.dev",
   "ceny": {
     "minimum": 49,
     "priplatekFeed": 10
