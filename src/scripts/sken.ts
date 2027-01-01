@@ -415,7 +415,6 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   const novy = !sken.id;
   $("#formular-nadpis").textContent = novy ? (sken.typ === "kod" ? "Naskenovaná kniha" : "Kniha bez kódu") : "Upravit";
   $("#pole-kod").hidden = sken.typ !== "kod";
-  $("#list-telo").classList.toggle("s-kodem", sken.typ === "kod");
   $("#pole-nazev").hidden = sken.typ !== "nazev";
   pole("nazev").required = sken.typ === "nazev";
   $("#formular-smazat").hidden = novy;

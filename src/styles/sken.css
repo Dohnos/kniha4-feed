@@ -219,18 +219,18 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .pole-kod, .pole-nazev { display: grid; gap: 12px; }
 .upozorneni { margin: 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--pozor) 15%, transparent); color: var(--pozor); font-weight: 600; font-size: 0.92rem; }
 
-/* Obálka ve formuláři: prázdná = velké tlačítko, s fotkou = kniha 2 : 3 jako na webu + akce */
+/* Obálka ve formuláři: prázdná = nízký řádek (foťák, galerie), s fotkou = kniha 2 : 3 jako na webu + akce */
+.foto { display: flex; flex-wrap: wrap; gap: 8px; }
 .foto-prazdne {
-  display: grid; justify-items: center; gap: 4px; width: 100%;
-  padding: 22px 16px; border-radius: 18px;
-  border: 2px dashed var(--linka); background: var(--pozadi);
-  color: var(--text); cursor: pointer;
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 46px; padding: 0 14px; border-radius: 12px;
+  border: 1.5px dashed var(--linka); background: var(--pozadi);
+  color: var(--text); font-weight: 650; cursor: pointer;
 }
 .foto-prazdne:active { transform: scale(0.99); }
-.foto-prazdne svg { width: 32px; height: 32px; margin-bottom: 4px; }
-.foto-prazdne small { color: var(--slaby); font-size: 0.84rem; }
+.foto-prazdne svg { width: 20px; height: 20px; }
 .foto-karta {
-  display: flex; align-items: center; gap: 18px;
+  width: 100%; display: flex; align-items: center; gap: 18px;
   padding: 14px 14px 14px 18px; border-radius: 18px;
   background: radial-gradient(120% 140% at 0% 0%, var(--plocha-2), var(--pozadi) 70%);
   border: 1px solid var(--linka);
@@ -260,8 +260,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 }
 .foto-tl svg { width: 18px; height: 18px; }
 .foto-tl:active { background: var(--plocha-2); }
-.foto-galerie { justify-content: center; width: 100%; margin-top: 8px; }
-.foto-chyba { margin: 0 0 8px; color: var(--pozor); font-size: 0.9rem; font-weight: 600; }
+.foto-galerie { min-height: 46px; }
+.foto-chyba { width: 100%; margin: 0; color: var(--pozor); font-size: 0.9rem; font-weight: 600; }
 .foto-tl-pryc { border-color: transparent; background: none; color: var(--slaby); }
 
 /* ---------- ořez obálky (celá obrazovka) ---------- */
@@ -481,9 +481,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .napoveda { margin-top: -4px; color: var(--slaby); font-size: 0.82rem; line-height: 1.35; }
 
 /* ---------- naskenované ISBN: ceny z Trhu knih ---------- */
-/* U knihy s kódem jsou údaje a ceny hned pod boxem, obálka a EAN až pod nimi. */
-.list-telo.s-kodem :is(.foto, .pole-kod) { order: 1; }
-.list-telo.s-kodem .pole-poznamka { order: 2; }
 .vydani-najit.hleda { opacity: 0.65; }
 .ceny { display: grid; gap: 12px; padding: 14px; border-radius: 20px; border: 1px solid var(--linka); background: var(--plocha); box-shadow: 0 8px 24px -18px rgb(0 0 0 / 0.45); }
 .ceny-hlava { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
