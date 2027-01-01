@@ -883,9 +883,16 @@ async function nactiUdaje(isbn: string) {
 
 type Ceny = { nalezeno: boolean; odkaz: string; nabidky: { cena: number; vase: boolean }[]; antikvariat: { nazev: string; cena: number } | null };
 
+/** Smaže ceny předchozí knihy, než se načtou nové. */
+function vymazCeny() {
+  $("#ceny-nabidky").textContent = "";
+  $("#ceny-doporucena").textContent = "";
+  $("#ceny-doporucena").classList.remove("s-cenou");
+}
+
 /** Google automatické dotazy blokuje, proto jen odkaz s připraveným hledáním. */
 const odkazyNaCeny = (trh: string, dotaz: string) =>
-  $("#ceny-odkazy").replaceChildren(odkazVen("Trh knih", trh), odkazVen("Google", `https://www.google.com/search?q=${encodeURIComponent(`${dotaz} kniha cena`)}`));
+  $("#ceny-odkazy").replaceChildren(odkazVen("Trh knih", trh, "odkaz-trh"), odkazVen("Google", `https://www.google.com/search?q=${encodeURIComponent(`${dotaz} kniha cena`)}`, "odkaz-google"));
 
 /**
  * Doporučená prodejní cena (jen pro informaci): průměr cizích nabídek a antikvariátu, zaokrouhlený na 5 Kč.
@@ -902,38 +909,45 @@ function doporucenaCena(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvariat
   const pouzite = bezne.length ? bezne : ceny;
   return Math.max(CENA_MINIMUM, Math.round(pouzite.reduce((s, c) => s + c, 0) / pouzite.length / 5) * 5);
 }
-function ukazDoporucenou(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvariat"]) {
+const prvek = (znacka: string, trida: string, ...obsah: (string | Node)[]) => {
+  const el = Object.assign(document.createElement(znacka), { className: trida });
+  el.append(...obsah);
+  return el;
+};
+
+/** Zelený pruh: velká doporučená cena a vedle ní rozptyl nabídek. */
+function ukazDoporucenou(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvariat"], rozsah: string) {
   const cena = doporucenaCena(nabidky, antikvariat);
-  $("#ceny-doporucena").replaceChildren(
-    ...(cena
-      ? ["Doporučená cena ", Object.assign(document.createElement("strong"), { textContent: `${cena} Kč` }), " – průměr běžných cen, jen orientačně"]
-      : ["Doporučenou cenu není z čeho spočítat – zvolte ji sami."]),
-  );
+  const pruh = $("#ceny-doporucena");
+  pruh.classList.toggle("s-cenou", cena > 0);
+  if (!cena) return pruh.replaceChildren("Doporučenou cenu není z čeho spočítat – zvolte ji sami.");
+  pruh.replaceChildren(prvek("span", "", prvek("small", "", "Doporučená cena (orientačně)"), prvek("strong", "", `${cena} Kč`), prvek("small", "", "průměr běžných cen")));
+  if (rozsah) pruh.append(prvek("span", "ceny-rozsah", prvek("small", "", "Nabízí se za"), prvek("b", "", `${rozsah} Kč`)));
 }
 
-/** Rozptyl cen z nabídek na Trhu knih a nápověda v poli Cena. */
+/** Nabídky z Trhu knih jako barevné štítky (stejné ceny sloučené) a nápověda v poli Cena. */
 function ukazNabidky({ nabidky: n, antikvariat }: Pick<Ceny, "nabidky" | "antikvariat">) {
-  if (n.length) {
-    const [od, az] = [n[0].cena, n.at(-1)!.cena];
-    const rozsah = od === az ? `${od}` : `${od}–${az}`;
-    $("#ceny-rozptyl").textContent = `${rozsah} Kč · ${nabidek(n.length)}`;
-    pole("cena").placeholder = rozsah;
-  } else $("#ceny-rozptyl").textContent = "teď nikdo nenabízí";
-  $("#ceny-nabidky").textContent = [
-    n.length > 1 || n[0]?.vase ? n.map((x) => `${x.cena}${x.vase ? " (vaše)" : ""}`).join(" · ") : "",
-    antikvariat ? `${antikvariat.nazev}: ${antikvariat.cena} Kč` : "",
-  ].filter(Boolean).join("\n");
-  ukazDoporucenou(n, antikvariat);
+  const rozsah = !n.length ? "" : n[0].cena === n.at(-1)!.cena ? `${n[0].cena}` : `${n[0].cena}–${n.at(-1)!.cena}`;
+  $("#ceny-rozptyl").textContent = n.length ? nabidek(n.length) : "teď nikdo nenabízí";
+  if (rozsah) pole("cena").placeholder = rozsah;
+  const stitky: HTMLElement[] = [];
+  for (const cena of new Set(n.filter((x) => !x.vase).map((x) => x.cena))) {
+    const kolik = n.filter((x) => !x.vase && x.cena === cena).length;
+    const nejlevnejsi = n.length > 1 && cena === n[0].cena;
+    stitky.push(prvek("span", `cenovka${nejlevnejsi ? " cenovka-min" : ""}`, `${cena} Kč`, ...(kolik > 1 ? [prvek("small", "", `${kolik}×`)] : []), ...(nejlevnejsi ? [prvek("small", "", "nejlevnější")] : [])));
+  }
+  for (const x of n) if (x.vase) stitky.push(prvek("span", "cenovka cenovka-vase", `${x.cena} Kč`, prvek("small", "", "vaše")));
+  if (antikvariat) stitky.push(prvek("span", "cenovka cenovka-obchod", `${antikvariat.cena} Kč`, prvek("small", "", antikvariat.nazev)));
+  $("#ceny-nabidky").replaceChildren(...stitky);
+  ukazDoporucenou(n, antikvariat, rozsah);
 }
 
 async function nactiCeny(isbn: string) {
   const kniha = upravovany;
   const rozptyl = $("#ceny-rozptyl");
-  const nabidky = $("#ceny-nabidky");
   const odkazy = (trh: string) => odkazyNaCeny(trh, isbn);
   odkazy(`https://www.trhknih.cz/hledat?q=${isbn}`);
-  nabidky.textContent = "";
-  $("#ceny-doporucena").textContent = "";
+  vymazCeny();
   rozptyl.textContent = API ? "Načítám ceny…" : "";
   if (!API) return;
   let data: Ceny | null = null;
@@ -1023,8 +1037,7 @@ async function hledejNaTrhu() {
   ukazChybi();
   ukazVyberTrhu(null);
   pole("cena").placeholder = "doplní PC";
-  $("#ceny-nabidky").textContent = "";
-  $("#ceny-doporucena").textContent = "";
+  vymazCeny();
   $("#ceny").hidden = !!kniha.cizi || u.nazev.length < 2;
   if ($("#ceny").hidden) return;
   odkazyNaCeny(kniha.trhKnih?.odkaz ?? `https://www.trhknih.cz/hledat?q=${encodeURIComponent([u.nazev, u.autor].filter(Boolean).join(" "))}`, text);

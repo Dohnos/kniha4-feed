@@ -11,6 +11,8 @@
   --na-akcentu: #fafaf7;
   --pozor: #b45309;
   --ok: #15803d;
+  --modra: #1d4ed8;
+  --fialova: #7e22ce;
   --dole: env(safe-area-inset-bottom, 0px);
   --sirka: 640px;
   --pruzne: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -20,7 +22,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --pozadi: #0c0c0c; --plocha: #171716; --plocha-2: #222220; --text: #f2f1ec; --slaby: #a4a39b;
-    --linka: #2c2c2a; --akcent: #f2f1ec; --na-akcentu: #0c0c0c; --pozor: #f59e0b; --ok: #4ade80;
+    --linka: #2c2c2a; --akcent: #f2f1ec; --na-akcentu: #0c0c0c; --pozor: #f59e0b; --ok: #4ade80; --modra: #7fb0ff; --fialova: #cf9bff;
     color-scheme: dark;
   }
 }
@@ -462,18 +464,40 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .list-telo.s-kodem :is(.foto, .pole-kod) { order: 1; }
 .list-telo.s-kodem .pole-poznamka { order: 2; }
 .vydani-najit.hleda { opacity: 0.65; }
-.ceny { display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--linka); background: var(--pozadi); }
-.ceny-hlava { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
-.ceny-hlava span { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; color: var(--slaby); }
-.ceny-hlava strong { font-size: 1.1rem; }
-.ceny p { margin: 0; color: var(--slaby); font-size: 0.88rem; white-space: pre-line; }
-.ceny p:empty { display: none; }
-.ceny .ceny-doporucena strong { color: var(--text); font-size: 1.1rem; }
-.ceny-odkazy { display: flex; gap: 8px; margin-top: 2px; }
-.ceny-odkazy a {
-  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 12px;
-  border: 1px solid var(--linka); background: var(--plocha); color: var(--text); font-size: 0.92rem; font-weight: 650; text-decoration: none;
+.ceny { display: grid; gap: 12px; padding: 14px; border-radius: 20px; border: 1px solid var(--linka); background: var(--plocha); box-shadow: 0 8px 24px -18px rgb(0 0 0 / 0.45); }
+.ceny-hlava { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ceny-hlava span { font-weight: 750; }
+.ceny-hlava strong { padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--modra) 13%, transparent); color: var(--modra); font-size: 0.84rem; }
+.ceny-hlava strong:empty { display: none; }
+.ceny p { margin: 0; color: var(--slaby); font-size: 0.88rem; }
+.ceny :is(p, .ceny-doporucena):empty { display: none; }
+.ceny-doporucena { color: var(--slaby); font-size: 0.88rem; }
+.ceny-doporucena.s-cenou {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 16px;
+  background: linear-gradient(135deg, #15803d, #0f766e); color: #fff;
 }
+.ceny-doporucena span { display: grid; gap: 2px; min-width: 0; }
+.ceny-doporucena small { font-size: 0.78rem; line-height: 1.3; }
+.ceny-doporucena strong { font-size: 2rem; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
+.ceny-doporucena .ceny-rozsah { flex-shrink: 0; padding-left: 14px; border-left: 1px solid rgb(255 255 255 / 0.35); }
+.ceny-rozsah b { font-size: 1.05rem; white-space: nowrap; }
+.ceny-nabidky:has(.cenovka) { display: flex; flex-wrap: wrap; gap: 6px; }
+.cenovka {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 10px; border-radius: 10px;
+  background: var(--plocha-2); color: var(--text); font-size: 0.92rem; font-weight: 650; white-space: nowrap;
+}
+.cenovka small { font-size: 0.74rem; font-weight: 600; }
+.cenovka-min { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.cenovka-vase { background: color-mix(in srgb, var(--pozor) 16%, transparent); color: var(--pozor); }
+.cenovka-obchod { background: color-mix(in srgb, var(--fialova) 13%, transparent); color: var(--fialova); }
+.ceny-odkazy { display: flex; gap: 8px; }
+.ceny-odkazy a {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border-radius: 14px;
+  font-size: 0.94rem; font-weight: 700; text-decoration: none;
+}
+.ceny-odkazy a:active { transform: scale(0.98); }
+.odkaz-trh { background: #1d4ed8; color: #fff; }
+.odkaz-google { background: color-mix(in srgb, var(--modra) 13%, transparent); color: var(--modra); }
 .ceny-odkazy svg { width: 15px; height: 15px; }
 
 /* ---------- přihlášení ---------- */
