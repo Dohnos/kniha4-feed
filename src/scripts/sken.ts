@@ -287,7 +287,7 @@ async function vykresli() {
 let upravovany: Sken | null = null;
 let novaFoto: Blob | null | undefined;
 
-function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string) {
+function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string, foti = false) {
   upravovany = { id: crypto.randomUUID(), ean: "", nazev: "", autor: "", rok: "", box: posledniBoxy()[0] ?? "", cena: "", kusu: 1, poznamka: "", foto: null, kdy: new Date().toISOString(), cizi: jeCizi(), ...sken };
   novaFoto = undefined;
   zdrojObalky = null;
@@ -303,8 +303,10 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   pole("kusu").value = String(upravovany.kusu);
   $("#ocr-radky").hidden = true;
   $("#ocr-stav").textContent = "Vyfoťte obálku nebo titulní stranu";
+  $<HTMLButtonElement>("#ocr-tl").disabled = false;
   ukazFoto(upravovany.foto);
   primo = { dotaz: "", vydani: [], zalozka: "databazeknih", stav: "" };
+  cenaRucne = !!upravovany.cena;
   ukazVydani(upravovany.vydani ?? null);
   aktualizujUpozorneni(zprava);
 
@@ -320,7 +322,7 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   nactiPodleIsbn();
   hledejNaTrhu();
   hledejPrimo();
-  if (sken.typ === "nazev" && novy) pole("nazev").focus();
+  if (sken.typ === "nazev" && novy && !foti) pole("nazev").focus(); // při focení by klávesnice jen překážela
 }
 
 /** Zvýrazní čip boxu, který je zrovna vyplněný. */
@@ -464,7 +466,16 @@ formular.addEventListener("close", async () => {
   navigator.vibrate?.(25);
   toast("Uloženo");
   await vykresli();
-  if (akce === "dalsi") sken.typ === "kod" ? spustKameru() : otevriFormular({ typ: "nazev" });
+  if (akce === "dalsi") sken.typ === "kod" ? spustKameru() : otevriFormular({ typ: "nazev" }, undefined, fotiDalsi);
+  fotiDalsi = false;
+});
+
+/* „Uložit + další“ u knihy bez kódu rovnou otevře foťák na název další knihy. iPhone ho dovolí otevřít jen přímo
+   při klepnutí, proto už tady – než se fotka udělá, je kniha uložená a formulář další knihy otevřený. */
+let fotiDalsi = false;
+$("#formular-dalsi").addEventListener("click", () => {
+  fotiDalsi = upravovany?.typ === "nazev" && !!pole("nazev").value.trim() && $<HTMLFormElement>("#formular-obsah").checkValidity();
+  if (fotiDalsi) vyfotNazev();
 });
 
 /* ---------- vydání z Databáze knih / Trhu knih / AbeBooks (přes prostředníka) ----------
@@ -845,6 +856,7 @@ const isbnKnihy = () => {
 
 function nactiPodleIsbn() {
   const isbn = isbnKnihy();
+  vymazCeny();
   $("#ceny").hidden = !isbn;
   pole("cena").placeholder = "doplní PC";
   if (!isbn) return;
@@ -890,8 +902,17 @@ async function nactiUdaje(isbn: string) {
 
 type Ceny = { nalezeno: boolean; odkaz: string; nabidky: { cena: number; vase: boolean }[]; antikvariat: { nazev: string; cena: number } | null };
 
+/* Doporučená cena se vyplní sama; cenu napsanou (nebo smazanou) ručně už nic nepřepíše. */
+let cenaRucne = false;
+pole("cena").addEventListener("input", () => (cenaRucne = true));
+function vyplnCenu(cena: number) {
+  if (cenaRucne) return;
+  pole("cena").value = cena ? String(cena) : "";
+}
+
 /** Smaže ceny předchozí knihy, než se načtou nové. */
 function vymazCeny() {
+  vyplnCenu(0);
   $("#ceny-nabidky").textContent = "";
   $("#ceny-doporucena").textContent = "";
   $("#ceny-doporucena").classList.remove("s-cenou");
@@ -927,6 +948,7 @@ function ukazDoporucenou(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvaria
   const cena = doporucenaCena(nabidky, antikvariat);
   const pruh = $("#ceny-doporucena");
   pruh.classList.toggle("s-cenou", cena > 0);
+  vyplnCenu(cena);
   if (!cena) return pruh.replaceChildren("Doporučenou cenu není z čeho spočítat – zvolte ji sami.");
   pruh.replaceChildren(prvek("span", "", prvek("small", "", "Doporučená cena (orientačně)"), prvek("strong", "", `${cena} Kč`), prvek("small", "", "průměr běžných cen")));
   if (rozsah) pruh.append(prvek("span", "ceny-rozsah", prvek("small", "", "Nabízí se za"), prvek("b", "", `${rozsah} Kč`)));
@@ -1364,17 +1386,27 @@ async function oriznout(z: ZdrojObalky): Promise<{ foto: Blob; zdroj: ZdrojObalk
 type OcrRadek = { text: string; jistota: number; y: number; vyska: number };
 
 let ocr: Worker | null = null;
-let ocrPrubeh = (_: string) => {};
+let ocrPrubeh = (_: string): unknown => undefined;
 
 function vlakno() {
   ocr ??= new Worker(new URL("./ocr-vlakno.ts", import.meta.url), { type: "module" });
   return ocr;
 }
 
-/** Pošle obrázek do vlákna a počká na řádky textu (průběh hlásí přes ocrPrubeh). */
+/** Pošle obrázek do vlákna a počká na řádky textu (průběh hlásí přes ocrPrubeh). Úlohy jdou po jedné, ať se výsledky nepomíchají. */
+let ocrRada: Promise<unknown> = Promise.resolve();
 function ocrUloha(zprava: object, prenos: Transferable[] = []): Promise<OcrRadek[]> {
+  const uloha = ocrRada.then(() => spustOcr(zprava, prenos));
+  ocrRada = uloha.catch(() => {});
+  return uloha;
+}
+function spustOcr(zprava: object, prenos: Transferable[]): Promise<OcrRadek[]> {
   const w = vlakno();
   return new Promise((hotovo, chyba) => {
+    w.onerror = () => {
+      ocr = null; // vlákno se nenačetlo – příště zkusit znovu
+      chyba(new Error("vlákno OCR spadlo"));
+    };
     w.onmessage = ({ data }) => {
       if (data.typ === "stav") ocrPrubeh(data.text);
       else if (data.typ === "vysledek") hotovo(data.radky);
@@ -1504,10 +1536,11 @@ function ukazRadky(radky: { text: string }[]) {
 }
 
 // Modely (~25 MB, jen poprvé) se začnou stahovat už při klepnutí – než se vyfotí, bývají připravené.
-$("#ocr-tl").addEventListener("click", () => {
+function vyfotNazev() {
   if (!ocr) ocrUloha({ jenPriprav: true }).catch(() => {});
   $<HTMLInputElement>("#ocr-vstup").click();
-});
+}
+$("#ocr-tl").addEventListener("click", vyfotNazev);
 
 $<HTMLInputElement>("#ocr-vstup").addEventListener("change", async (e) => {
   const vstup = e.target as HTMLInputElement;
@@ -1516,12 +1549,15 @@ $<HTMLInputElement>("#ocr-vstup").addEventListener("change", async (e) => {
   if (!soubor) return;
   const tl = $<HTMLButtonElement>("#ocr-tl");
   const stav = $("#ocr-stav");
+  const kniha = upravovany;
+  const plati = () => upravovany === kniha && formular.open; // mezitím se mohla otevřít další kniha
   tl.disabled = true;
-  ocrPrubeh = (t) => (stav.textContent = t);
+  ocrPrubeh = (t) => plati() && (stav.textContent = t);
   ocrPrubeh("Připravuji čtení textu…");
   // Fotka pro OCR se jen přečte – obálka se fotí zvlášť tlačítkem „Vyfotit obálku“.
   try {
     const { radky, rok, radekAutora, autor } = await prectiText(soubor);
+    if (!plati()) return;
     if (!radky.length) {
       stav.textContent = "Text se nepodařilo přečíst – zkuste ostřejší fotku zblízka";
       return;
@@ -1542,9 +1578,9 @@ $<HTMLInputElement>("#ocr-vstup").addEventListener("change", async (e) => {
     stav.textContent = "Hotovo – zkontrolujte název, autora a rok; řádky přidáte klepnutím";
     navigator.vibrate?.([30, 40, 30]);
   } catch {
-    stav.textContent = "Čtení textu se nepovedlo – zkontrolujte připojení a zkuste znovu";
+    if (plati()) stav.textContent = "Čtení textu se nepovedlo – zkontrolujte připojení a zkuste znovu";
   } finally {
-    tl.disabled = false;
+    if (plati()) tl.disabled = false;
   }
 });
 
