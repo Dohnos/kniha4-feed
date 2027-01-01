@@ -59501,4 +59501,47 @@ Sledujeme vzestup Fridricha Barbarossy v nejmocnějšího panovníka středověk
     <DELIVERY_DATE>0</DELIVERY_DATE>
     <ISBN>8086196011</ISBN>
   </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>900081_A1</ITEM_ID>
+    <PRODUCTNAME>Válka židovská - Josephus Flavius</PRODUCTNAME>
+    <DESCRIPTION>První české úplné znění proslulé knihy, v níž autor, pravověrný Žid proniknutý římskou a řeckou vzdělaností, zpracoval jednak své vlastní zkušenosti, jednak oficiální římské vojenské záznamy a zprávy římských velitelů. Popisuje války makabejské, počátky Herodovy vlády a působení prokurátorů, také Pi</DESCRIPTION>
+    <URL>https://kniha4u.cz/kniha/valka-zidovska/</URL>
+    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1798810152/kniha4u/900081.webp</IMGURL>
+    <PRICE_VAT>180</PRICE_VAT>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>900082_A1</ITEM_ID>
+    <PRODUCTNAME>Náměstí svaté Alžběty - Rudolf Jašík</PRODUCTNAME>
+    <DESCRIPTION>Poutavý román líčí baladický příběh lásky slovenského chlapce k židovské dívce v době slovenského státu. Zachycuje odporné řádění gardistů a život v židovském prostředí v době příprav na hromadné transporty.
+Ze slovenského originálu Námestie svätej Alžbety 
+přeložil Zdeněk Koňák .
+
+1. české vydá</DESCRIPTION>
+    <URL>https://kniha4u.cz/kniha/namesti-svate-alzbety/</URL>
+    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1798810152/kniha4u/900082.webp</IMGURL>
+    <PRICE_VAT>59</PRICE_VAT>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>900083_A1</ITEM_ID>
+    <PRODUCTNAME>Pirátská nevěsta - Johanna Lindsey</PRODUCTNAME>
+    <DESCRIPTION>Mladičká Gabrielle Brooksová se po smrti matky rozhodne vyhledat svého otce. Myslí si, že je kapitánem na obchodní lodi, a proto ji překvapí, když zjistí, že se z něj stal pirát. Poté, co s ním na moři stráví tři roky, ji otec požádá, aby odjela do Londýna a našla si tam vhodného manžela. Do společn</DESCRIPTION>
+    <URL>https://kniha4u.cz/kniha/piratska-nevesta/</URL>
+    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1798810152/kniha4u/900083.webp</IMGURL>
+    <PRICE_VAT>68</PRICE_VAT>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <ISBN>9788024909790</ISBN>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>900084_A1</ITEM_ID>
+    <PRODUCTNAME>Čarokráska - Lisa Jackson</PRODUCTNAME>
+    <DESCRIPTION>Může temný rytíř vnést světlo do života?
+Krásná a hrdá Morgana z Wenlocku dostala do vínku neobyčejný dar: schopnost nahlížet do budoucnosti a vidět to, co ostatním zůstává skryté. Díky svým předtuchám, vidinám a prorockým snům dokáže varovat před nadcházejícím neštěstím, ale ona sama to vnímá spíš</DESCRIPTION>
+    <URL>https://kniha4u.cz/kniha/carokraska/</URL>
+    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1798810152/kniha4u/900084.webp</IMGURL>
+    <PRICE_VAT>60</PRICE_VAT>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+    <ISBN>9788073037741</ISBN>
+  </SHOPITEM>
 </SHOP>
