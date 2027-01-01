@@ -29,6 +29,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+dialog:focus { outline: none; } /* Safari kreslí kolem otevřeného okna modrý rámeček */
 html, body { overscroll-behavior-y: contain; }
 body {
   margin: 0;
@@ -415,6 +416,13 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   padding: 8px 12px 8px 8px; border-radius: 16px;
   background: var(--plocha); border: 1px solid var(--linka); text-align: left; cursor: pointer;
 }
+.vydani-obal { position: relative; }
+.vydani-obal .polozka-text > :first-child { padding-right: 34px; } /* místo pro lupu */
+.vydani-lupa {
+  position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
+  border: 0; background: none; color: var(--modra); cursor: pointer;
+}
+.vydani-lupa svg { box-sizing: content-box; width: 16px; height: 16px; padding: 8px; border-radius: 50%; background: color-mix(in srgb, var(--modra) 13%, transparent); stroke-width: 2.3; }
 .vydani-polozka:active { transform: scale(0.99); }
 .vydani-polozka .polozka-text strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 .vydani-polozka .vydani-udaje { color: var(--text); font-weight: 650; }

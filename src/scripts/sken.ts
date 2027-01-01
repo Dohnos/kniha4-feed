@@ -592,11 +592,13 @@ function vykresliZalozky(hleda = false) {
   $("#vydani-zalozky").hidden = false;
 }
 
-/** Karty vydání – ve výběru přes celou obrazovku i přímo ve formuláři. */
-function kartyVydani(vydani: Vydani[], klepnuti: (v: Vydani) => void) {
+const IKONA_LUPA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>';
+
+/** Karty vydání – ve výběru přes celou obrazovku i přímo ve formuláři. Klepnutí vydání vybere, lupa v rohu otevře detail. */
+function kartyVydani(vydani: Vydani[], detail: (v: Vydani) => void) {
   const rok = pole("rok").value.trim();
   return vydani.map((v) => {
-    const tl = Object.assign(document.createElement("button"), { type: "button", className: "vydani-polozka", onclick: () => klepnuti(v) });
+    const tl = Object.assign(document.createElement("button"), { type: "button", className: "vydani-polozka", onclick: () => vyberVydani(v) });
     const nahled = Object.assign(document.createElement("span"), { className: "nahled" });
     const pismeno = Object.assign(document.createElement("b"), { textContent: v.nazev.charAt(0).toUpperCase() });
     if (v.obalka) {
@@ -617,7 +619,9 @@ function kartyVydani(vydani: Vydani[], klepnuti: (v: Vydani) => void) {
       stitky,
     );
     tl.append(nahled, text);
-    return tl;
+    const lupa = Object.assign(document.createElement("button"), { type: "button", className: "vydani-lupa", innerHTML: IKONA_LUPA, onclick: () => detail(v) });
+    lupa.setAttribute("aria-label", `Detail vydání ${[v.nazev, v.rok].filter(Boolean).join(", ")}`);
+    return prvek("div", "vydani-obal", tl, lupa);
   });
 }
 
@@ -642,7 +646,7 @@ async function stahniVydani(dotaz: string, cizi: boolean): Promise<Vydani[]> {
 
 function ukazVysledky(vydani: Vydani[]) {
   vysledkyVydani = vydani;
-  $("#vydani-stav").textContent = `${vydani.length} vydání – nejlepší shoda nahoře, klepnutím otevřete stránku`;
+  $("#vydani-stav").textContent = `${vydani.length} vydání – klepnutím vyberete, lupa otevře detail`;
   vykresliZalozky();
   vykresliVydani();
 }
@@ -768,14 +772,17 @@ function pouzijVydani(v: Vydani) {
   else if (upravovany.typ === "nazev") upravovany.trhKnih = undefined;
   hledejNaTrhu();
 }
-$("#vydani-potvrdit").addEventListener("click", () => {
-  if (!nahledVydani || !upravovany) return;
-  pouzijVydani(nahledVydani);
+/** Výběr klepnutím na kartu i přes „Tohle je ono“ v detailu. */
+function vyberVydani(v: Vydani) {
+  if (!upravovany) return;
+  pouzijVydani(v);
   aktualizujUpozorneni();
   oznacRadky();
   navigator.vibrate?.(25);
-  vydaniOkno.close();
-});
+  if (vydaniOkno.open) vydaniOkno.close();
+  $("#vydani-karta").scrollIntoView({ block: "center" }); // seznam vydání zmizel – ať je vidět, co je vybrané, a ceny pod tím
+}
+$("#vydani-potvrdit").addEventListener("click", () => nahledVydani && vyberVydani(nahledVydani));
 // Zavření (×, Esc, „Tohle je ono“) vrátí historii na úroveň formuláře; po Zpět už tam je.
 vydaniOkno.addEventListener("close", () => {
   zavriNahledVydani();
@@ -785,7 +792,7 @@ vydaniOkno.addEventListener("close", () => {
 });
 
 /* ---------- kniha bez ISBN: vydání samo přímo ve formuláři ----------
-   Hledá se samo podle názvu a autora; klepnutí otevře stránku vydání a „Tohle je ono“ ho vybere – stejně jako v okně. */
+   Hledá se samo podle názvu a autora; klepnutí vydání vybere, lupa otevře jeho stránku – stejně jako v okně. */
 
 const PRIMO_KARET = 3; // zbytek je v okně, ať zůstanou po ruce i ceny
 let primo: { dotaz: string; vydani: Vydani[]; zalozka: Vydani["zdroj"]; stav: string };
