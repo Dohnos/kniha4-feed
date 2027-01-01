@@ -79,6 +79,17 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   animation: prijezd 0.3s var(--pruzne);
 }
 .polozka:active { transform: scale(0.99); }
+/* Přejetí po knize: doprava smazat, doleva upravit */
+.prejeti { position: relative; overflow: hidden; border-radius: 20px; }
+.prejeti .polozka { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 0.18s var(--pruzne); }
+.prejeti .polozka.tazena { transition: none; }
+.prejeti .polozka img { -webkit-user-drag: none; pointer-events: none; }
+.prejeti > span { position: absolute; inset: 1px; display: none; align-items: center; gap: 8px; padding: 0 20px; border-radius: inherit; color: #fff; font-weight: 700; }
+.prejeti > span svg { transition: transform 0.15s; }
+.prejeti.dost > span svg { transform: scale(1.25); }
+.prejeti-smazat { background: #dc2626; }
+.prejeti-upravit { justify-content: flex-end; background: #1d4ed8; }
+.prejeti[data-smer="smazat"] .prejeti-smazat, .prejeti[data-smer="upravit"] .prejeti-upravit { display: flex; }
 @keyframes prijezd { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 .nahled {
   width: 52px; height: 78px; border-radius: 4px 10px 10px 4px; flex-shrink: 0;

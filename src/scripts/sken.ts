@@ -144,6 +144,24 @@ function uzMate(s: Pick<Sken, "typ" | "ean" | "nazev">): string | null {
   return hledany ? katalog.find((k) => k.text === hledany)?.nazev ?? null : null;
 }
 
+/**
+ * Doplní na pozadí údaje už uložené knihy. Čtení i zápis jsou v jedné transakci, aby si dvě doplnění nepřepsala výsledek.
+ * Smazanou nebo právě otevřenou knihu nechá být.
+ */
+async function doplnUlozenou(id: string, zmena: (s: Sken) => Partial<Sken>) {
+  if (upravovany?.id === id && formular.open) return;
+  const d = await db;
+  await new Promise<void>((hotovo, chyba) => {
+    const t = d.transaction("skeny", "readwrite");
+    const sklad = t.objectStore("skeny");
+    const cteni = sklad.get(id);
+    cteni.onsuccess = () => cteni.result && sklad.put({ ...cteni.result, ...zmena(cteni.result) });
+    t.oncomplete = () => hotovo();
+    t.onerror = t.onabort = () => chyba(t.error);
+  });
+  await vykresli();
+}
+
 /* ---------- drobnosti ---------- */
 
 function toast(text: string, akce?: { text: string; fn: () => void }) {
@@ -259,12 +277,19 @@ async function vykresli() {
   $("#seznam").replaceChildren(...skeny.map((s) => {
     const tl = Object.assign(document.createElement("button"), { className: "polozka", onclick: () => otevriFormular(s) });
     const nahled = Object.assign(document.createElement("span"), { className: "nahled" });
+    const pismeno = () => Object.assign(document.createElement("b"), { textContent: (s.nazev || "?").charAt(0).toUpperCase() });
+    const obalka = s.vydani?.obalka || s.trhKnih?.obalka;
     if (s.foto) {
       if (!urlFotek.has(s.id)) urlFotek.set(s.id, URL.createObjectURL(s.foto));
       nahled.append(Object.assign(document.createElement("img"), { src: urlFotek.get(s.id), alt: "" }));
+    } else if (obalka) {
+      // Bez vlastní fotky obálka vybraného vydání z portálu (bez internetu písmeno).
+      const obr = Object.assign(document.createElement("img"), { src: obalka, alt: "", referrerPolicy: "no-referrer" });
+      obr.onerror = () => obr.replaceWith(pismeno());
+      nahled.append(obr);
     } else if (s.typ === "kod") {
       nahled.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20 6v12"/></svg>';
-    } else nahled.append(Object.assign(document.createElement("b"), { textContent: s.nazev.charAt(0).toUpperCase() }));
+    } else nahled.append(pismeno());
 
     const text = Object.assign(document.createElement("span"), { className: "polozka-text" });
     // Naskenovaná kniha, která už je v nabídce, se ukáže pod svým názvem; ostatní doplní PC podle EAN.
@@ -278,8 +303,67 @@ async function vykresli() {
     }
     text.append(Object.assign(document.createElement("strong"), { textContent: nazev }), Object.assign(document.createElement("small"), { textContent: detail }), stitky);
     tl.append(nahled, text);
-    return tl;
+    return prejeti(tl, s);
   }));
+}
+
+async function smazKnihu(s: Sken) {
+  await smaz(s.id);
+  await vykresli();
+  toast("Smazáno", { text: "Vrátit", fn: async () => (await uloz(s), vykresli()) });
+}
+
+const IKONA_KOS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>';
+const IKONA_TUZKA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>';
+const PREJETI = 90; // o kolik px se musí karta posunout, aby se po puštění něco stalo
+
+/** Přejetí po knize v seznamu: doprava smaže (jde vrátit), doleva otevře úpravu. Svisle se dál posouvá seznam. */
+function prejeti(karta: HTMLElement, s: Sken) {
+  const obal = Object.assign(document.createElement("div"), { className: "prejeti", innerHTML: `<span class="prejeti-smazat">${IKONA_KOS}Smazat</span><span class="prejeti-upravit">Upravit${IKONA_TUZKA}</span>` });
+  obal.append(karta);
+  let start: { x: number; y: number } | null = null;
+  let posun = 0;
+  let tazeni = false;
+  const posunKartu = (x: number) => {
+    posun = x;
+    karta.style.transform = x ? `translateX(${x}px)` : "";
+    obal.dataset.smer = x > 0 ? "smazat" : x < 0 ? "upravit" : "";
+    obal.classList.toggle("dost", Math.abs(x) >= PREJETI);
+  };
+  karta.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button) return;
+    start = { x: e.clientX, y: e.clientY };
+    tazeni = false;
+  });
+  karta.addEventListener("pointermove", (e) => {
+    if (!start) return;
+    const x = e.clientX - start.x;
+    if (!tazeni) {
+      if (Math.abs(x) < 10 || Math.abs(x) < Math.abs(e.clientY - start.y)) return;
+      tazeni = true;
+      karta.setPointerCapture(e.pointerId);
+      karta.classList.add("tazena");
+    }
+    posunKartu(x);
+  });
+  const konec = (zruseno: boolean) => {
+    start = null;
+    if (!tazeni) return;
+    karta.classList.remove("tazena");
+    const akce = zruseno || Math.abs(posun) < PREJETI ? "" : posun > 0 ? "smazat" : "upravit";
+    if (akce === "smazat") {
+      navigator.vibrate?.(25);
+      karta.style.transform = "translateX(110%)";
+      return void setTimeout(() => smazKnihu(s), 180);
+    }
+    posunKartu(0);
+    if (akce) otevriFormular(s);
+  };
+  karta.addEventListener("pointerup", () => konec(false));
+  karta.addEventListener("pointercancel", () => konec(true));
+  // Klepnutí, které přijde po přejetí, už úpravu neotevírá.
+  obal.addEventListener("click", (e) => tazeni && (e.stopPropagation(), (tazeni = false)), true);
+  return obal;
 }
 
 /* ---------- formulář (spodní list) ---------- */
@@ -447,10 +531,7 @@ formular.addEventListener("close", async () => {
   if (!upravovany || !akce) return;
 
   if (akce === "smazat") {
-    const smazany = { ...upravovany };
-    await smaz(smazany.id);
-    await vykresli();
-    return toast("Smazáno", { text: "Vrátit", fn: async () => (await uloz(smazany), vykresli()) });
+    return smazKnihu({ ...upravovany });
   }
   const sken: Sken = { ...upravovany, foto: novaFoto === undefined ? upravovany.foto : novaFoto };
   for (const k of TEXTOVA_POLE) sken[k] = pole(k).value.trim();
@@ -461,7 +542,7 @@ formular.addEventListener("close", async () => {
   if (sken.typ === "nazev" && !sken.nazev) return toast("Chybí název");
   urlFotek.delete(sken.id);
   await uloz(sken);
-  dohledejUlozenou(sken);
+  dohledejUlozenou(sken, !sken.cena && !cenaRucne);
   zapamatujBox(sken.box);
   navigator.vibrate?.(25);
   toast("Uloženo");
@@ -849,9 +930,10 @@ $("#primo-vse").addEventListener("click", otevriVydani);
 
 /* ---------- naskenované ISBN: údaje z Databáze knih a ceny z Trhu knih samy, bez klepnutí ---------- */
 
+const JE_ISBN = /^(97[89]\d{10}|\d{9}[\dX])$/;
 const isbnKnihy = () => {
   const kod = cislice(pole("ean").value);
-  return upravovany?.typ === "kod" && !upravovany.cizi && /^(97[89]\d{10}|\d{9}[\dX])$/.test(kod) ? kod : "";
+  return upravovany?.typ === "kod" && !upravovany.cizi && JE_ISBN.test(kod) ? kod : "";
 };
 
 function nactiPodleIsbn() {
@@ -893,10 +975,7 @@ async function nactiUdaje(isbn: string) {
     $("#vydani-najit").classList.remove("hleda");
   } else if (v) {
     // Kniha uložená dřív, než údaje dorazily (rychlé „Uložit + skenovat“).
-    const ulozena = (await vsechny()).find((s) => s.id === kniha.id);
-    if (!ulozena || ulozena.vydani !== undefined || cislice(ulozena.ean) !== isbn || (upravovany?.id === kniha.id && formular.open)) return;
-    await uloz({ ...ulozena, vydani: v, nazev: v.nazev, autor: v.autor, rok: v.rok });
-    vykresli();
+    await doplnUlozenou(kniha.id, (s) => (s.vydani === undefined && cislice(s.ean) === isbn ? { vydani: v, nazev: v.nazev, autor: v.autor, rok: v.rok } : {}));
   }
 }
 
@@ -923,8 +1002,8 @@ const odkazyNaCeny = (trh: string, dotaz: string) =>
   $("#ceny-odkazy").replaceChildren(odkazVen("Trh knih", trh, "odkaz-trh"), odkazVen("Google", `https://www.google.com/search?q=${encodeURIComponent(`${dotaz} kniha cena`)}`, "odkaz-google"));
 
 /**
- * Doporučená prodejní cena (jen pro informaci): průměr cizích nabídek a antikvariátu, zaokrouhlený na 5 Kč.
- * Ceny pod polovinou a nad dvojnásobkem mediánu se nepočítají – jedna přestřelená nabídka by průměr zkreslila.
+ * Doporučená prodejní cena, aby se kniha brzy prodala: o 10 Kč pod nejlevnější běžnou cizí nabídkou (počítá se i antikvariát).
+ * U aspoň čtyř cen se přeskočí podstřelené kusy – pod polovinou mediánu, nejvýš čtvrtina nabídek (bývají poškozené a rychle zmizí).
  */
 const CENA_MINIMUM = Number(document.body.dataset.minimum) || 0;
 function doporucenaCena(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvariat"]) {
@@ -933,9 +1012,8 @@ function doporucenaCena(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvariat
   if (!ceny.length) return 0;
   ceny.sort((a, b) => a - b);
   const median = (ceny[(ceny.length - 1) >> 1] + ceny[ceny.length >> 1]) / 2;
-  const bezne = ceny.filter((c) => c >= median / 2 && c <= median * 2);
-  const pouzite = bezne.length ? bezne : ceny;
-  return Math.max(CENA_MINIMUM, Math.round(pouzite.reduce((s, c) => s + c, 0) / pouzite.length / 5) * 5);
+  const podstrelene = Math.min(ceny.filter((c) => c < median / 2).length, Math.floor(ceny.length / 4));
+  return Math.max(CENA_MINIMUM, ceny[podstrelene] - 10);
 }
 const prvek = (znacka: string, trida: string, ...obsah: (string | Node)[]) => {
   const el = Object.assign(document.createElement(znacka), { className: trida });
@@ -950,7 +1028,7 @@ function ukazDoporucenou(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvaria
   pruh.classList.toggle("s-cenou", cena > 0);
   vyplnCenu(cena);
   if (!cena) return pruh.replaceChildren("Doporučenou cenu není z čeho spočítat – zvolte ji sami.");
-  pruh.replaceChildren(prvek("span", "", prvek("small", "", "Doporučená cena (orientačně)"), prvek("strong", "", `${cena} Kč`), prvek("small", "", "průměr běžných cen")));
+  pruh.replaceChildren(prvek("span", "", prvek("small", "", "Doporučená cena"), prvek("strong", "", `${cena} Kč`), prvek("small", "", "pro rychlý prodej")));
   if (rozsah) pruh.append(prvek("span", "ceny-rozsah", prvek("small", "", "Nabízí se za"), prvek("b", "", `${rozsah} Kč`)));
 }
 
@@ -971,6 +1049,17 @@ function ukazNabidky({ nabidky: n, antikvariat }: Pick<Ceny, "nabidky" | "antikv
   ukazDoporucenou(n, antikvariat, rozsah);
 }
 
+/** Nabídky podle ISBN; null = bez signálu nebo Trh knih neodpovídá. */
+async function stahniCeny(isbn: string): Promise<Ceny | null> {
+  try {
+    const o = await fetch(`${API}/ceny?ean=${isbn}`, { headers: { Authorization: `Bearer ${token()}` }, signal: AbortSignal.timeout(20_000) });
+    if (o.status === 401) odhlas();
+    return o.ok ? await o.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function nactiCeny(isbn: string) {
   const kniha = upravovany;
   const rozptyl = $("#ceny-rozptyl");
@@ -979,14 +1068,7 @@ async function nactiCeny(isbn: string) {
   vymazCeny();
   rozptyl.textContent = API ? "Načítám ceny…" : "";
   if (!API) return;
-  let data: Ceny | null = null;
-  try {
-    const o = await fetch(`${API}/ceny?ean=${isbn}`, { headers: { Authorization: `Bearer ${token()}` }, signal: AbortSignal.timeout(20_000) });
-    if (o.status === 401) odhlas();
-    if (o.ok) data = await o.json();
-  } catch {
-    // bez signálu – ukáže se hláška níž
-  }
+  const data = await stahniCeny(isbn);
   if (upravovany !== kniha || isbnKnihy() !== isbn) return;
   if (!data) return void (rozptyl.textContent = navigator.onLine ? "ceny se nenačetly" : "bez internetu");
   if (ODKAZ_PORTALU.test(data.odkaz)) odkazy(data.odkaz);
@@ -1139,13 +1221,28 @@ $("#trh-neni").addEventListener("click", () => {
   hledejNaTrhu();
 });
 
-/** Kniha uložená dřív, než hledání doběhlo (rychlé „Uložit + další“) – jistá shoda se doplní na pozadí. */
-async function dohledejUlozenou(sken: Sken) {
-  if (!API || sken.typ !== "nazev" || sken.cizi || sken.trhKnih !== undefined || !sken.nazev || !sken.autor || !jeRok(sken.rok)) return;
-  const vybrane = (await dotazNaTrh(sken))?.vybrane;
-  if (!vybrane || (upravovany?.id === sken.id && formular.open)) return;
-  const ulozena = (await vsechny()).find((s) => s.id === sken.id);
-  if (ulozena && ulozena.trhKnih === undefined && KLICE.every((k) => ulozena[k] === sken[k])) await uloz({ ...ulozena, trhKnih: vybrane });
+/** Kniha uložená dřív, než hledání doběhlo (rychlé „Uložit + další“) – jistá shoda a doporučená cena se doplní na pozadí. */
+async function dohledejUlozenou(sken: Sken, chceCenu: boolean) {
+  if (!API || sken.cizi) return;
+  let ceny: Ceny | null = null;
+  let vybrane: TrhVydani | null = null;
+  if (sken.typ === "kod") {
+    const isbn = cislice(sken.ean);
+    if (!chceCenu || !JE_ISBN.test(isbn)) return;
+    ceny = await stahniCeny(isbn);
+  } else {
+    const hledat = sken.trhKnih === undefined && !!sken.nazev && !!sken.autor && jeRok(sken.rok);
+    if (!hledat && !(chceCenu && sken.trhKnih)) return;
+    const data = await dotazNaTrh(sken, sken.trhKnih?.id);
+    if (!data?.vybrane) return;
+    vybrane = data.vybrane;
+    ceny = data.ceny;
+  }
+  const cena = chceCenu && ceny ? doporucenaCena(ceny.nabidky, ceny.antikvariat) : 0;
+  await doplnUlozenou(sken.id, (s) => {
+    if (s.ean !== sken.ean || (sken.typ === "nazev" && !KLICE.every((k) => s[k] === sken[k]))) return {}; // mezitím upravená
+    return { ...(vybrane && s.trhKnih === undefined ? { trhKnih: vybrane } : {}), ...(cena && !s.cena ? { cena: String(cena) } : {}) };
+  });
 }
 
 /* ---------- ořez obálky na poměr 2 : 3 (jako obálky na webu) ---------- */
