@@ -4,7 +4,7 @@
  * sken EAN kamerou, kniha bez kódu (název i z fotky přes OCR), fotka obálky oříznutá na 2 : 3 (WebP), box, cena, kusy.
  * „Odeslat“ zabalí vše do ZIP (skeny.json + fotky/) – ten se na PC nahraje do aplikace Kniha4U.
  */
-import { PROSTREDNIK, SKEN_API, odkaz, soubor } from "../../lib/web";
+import { CENA_MINIMUM, PROSTREDNIK, SKEN_API, odkaz, soubor } from "../../lib/web";
 import "../../styles/sken.css";
 ---
 
@@ -23,7 +23,7 @@ import "../../styles/sken.css";
     <link rel="icon" href={soubor("favicon.svg")} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={soubor("apple-touch-icon.png")} />
   </head>
-  <body data-rejstrik={soubor("hledani.json")} data-sw={soubor("sken-sw.js")} data-scope={odkaz("sken")} data-ocr={soubor("ocr")} data-prostrednik={PROSTREDNIK} data-api={SKEN_API} class:list={{ zamceno: SKEN_API }}>
+  <body data-rejstrik={soubor("hledani.json")} data-sw={soubor("sken-sw.js")} data-scope={odkaz("sken")} data-ocr={soubor("ocr")} data-prostrednik={PROSTREDNIK} data-api={SKEN_API} data-minimum={CENA_MINIMUM} class:list={{ zamceno: SKEN_API }}>
     <header class="hlava">
       <div class="hlava-obsah">
         <div>
@@ -159,6 +159,14 @@ import "../../styles/sken.css";
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <span><strong>Najít vydání</strong><small id="vydani-najit-popis">Databáze knih a Trh knih – ověřte rok a nakladatele</small></span>
             </button>
+            <!-- Kniha bez ISBN: vydání se hledají sama podle názvu a autora a vybírají se rovnou tady -->
+            <div class="primo" id="primo" hidden>
+              <span class="primo-nadpis">Vydání – klepněte na to své</span>
+              <div class="vydani-zalozky" id="primo-zalozky" role="tablist" aria-label="Zdroj"></div>
+              <p class="vydani-stav" id="primo-stav" aria-live="polite"></p>
+              <div class="vydani-vysledky" id="primo-vysledky"></div>
+              <button type="button" class="vydani-mini" id="primo-vse"></button>
+            </div>
             <div class="vydani-karta" id="vydani-karta" hidden>
               <img id="vydani-karta-obalka" alt="" referrerpolicy="no-referrer" />
               <span class="vydani-text">
@@ -189,6 +197,7 @@ import "../../styles/sken.css";
             <div class="trh-vybrane" id="trh-vybrane" hidden><span id="trh-vybrane-udaje"></span><button type="button" class="vydani-mini" id="trh-neni">Není to ono</button></div>
             <div class="trh-vyber" id="trh-vyber" hidden></div>
             <p id="ceny-jina"></p>
+            <p class="ceny-doporucena" id="ceny-doporucena"></p>
             <div class="ceny-odkazy" id="ceny-odkazy"></div>
           </div>
           <label class="pole-poznamka"><span>Poznámka</span><input name="poznamka" autocomplete="off" placeholder="např. poškozený přebal" /></label>

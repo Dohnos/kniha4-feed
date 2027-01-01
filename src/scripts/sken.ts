@@ -304,6 +304,7 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   $("#ocr-radky").hidden = true;
   $("#ocr-stav").textContent = "Vyfoťte obálku nebo titulní stranu";
   ukazFoto(upravovany.foto);
+  primo = { dotaz: "", vydani: [], zalozka: "databazeknih", stav: "" };
   ukazVydani(upravovany.vydani ?? null);
   aktualizujUpozorneni(zprava);
 
@@ -318,6 +319,7 @@ function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string
   vrstvaOtevrena();
   nactiPodleIsbn();
   hledejNaTrhu();
+  hledejPrimo();
   if (sken.typ === "nazev" && novy) pole("nazev").focus();
 }
 
@@ -511,6 +513,7 @@ function ukazVydani(v: Vydani | null) {
   $("#vydani-najit").hidden = !!v;
   $("#vydani-najit").classList.remove("hleda");
   $("#vydani-karta").hidden = !v;
+  vykresliPrimo();
   if (!v) return;
   const obalka = $<HTMLImageElement>("#vydani-karta-obalka");
   obalka.hidden = !v.obalka;
@@ -520,12 +523,17 @@ function ukazVydani(v: Vydani | null) {
   $("#vydani-karta-udaje").textContent = [udajeVydani(v), NAZVY_ZDROJU[v.zdroj]].filter(Boolean).join(" · ");
 }
 
-/** Otevře výběr: kniha s kódem hledá podle EAN, ostatní podle názvu a příjmení autora. */
-function otevriVydani() {
-  if (!upravovany) return;
+/** Kniha s kódem se hledá podle EAN, ostatní podle názvu a příjmení autora. */
+function dotazKnihy() {
   const kod = cislice(pole("ean").value);
   const prijmeni = pole("autor").value.trim().split(/\s+/).at(-1) ?? "";
-  const dotaz = upravovany.typ === "kod" && kod.length >= 8 ? kod : `${pole("nazev").value.trim()} ${prijmeni}`.trim();
+  return upravovany?.typ === "kod" && kod.length >= 8 ? kod : `${pole("nazev").value.trim()} ${prijmeni}`.trim();
+}
+
+/** Otevře výběr přes celou obrazovku; vydání už nalezená ve formuláři se znovu nestahují. */
+function otevriVydani() {
+  if (!upravovany) return;
+  const dotaz = dotazKnihy();
   vstupVydani().value = dotaz;
   zavriNahledVydani();
   vysledkyVydani = [];
@@ -534,7 +542,12 @@ function otevriVydani() {
   $("#vydani-stav").textContent = "";
   vydaniOkno.showModal();
   history.pushState({ k4u: 2 }, "");
-  if (dotaz.length >= 2) hledejVydani(dotaz);
+  if (dotaz === primo.dotaz && primo.vydani.length) {
+    cisloHledani++;
+    dotazVydani = dotaz;
+    zalozka = primo.zalozka;
+    ukazVysledky(seradVydani(primo.vydani));
+  } else if (dotaz.length >= 2) hledejVydani(dotaz);
   else vstupVydani().focus();
 }
 
@@ -561,27 +574,29 @@ function seradVydani(vydani: Vydani[]) {
   return vydani.map((v, i) => ({ v, s: skore(v), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.v);
 }
 
-/** Přepínač nahoře: české zdroje, nebo AbeBooks + Goodreads a Booklooker (odkazy ven). */
-function vykresliZalozky(hleda = false) {
+/** Přepínač zdrojů: české, nebo AbeBooks + Goodreads a Booklooker (odkazy ven). Bez `vydani` (ještě se hledá) nemá počty. */
+function zalozkyZdroju(vydani: Vydani[] | null, vybrana: Vydani["zdroj"], dotaz: string, prepni: (z: Vydani["zdroj"]) => void) {
   const zdroje: Vydani["zdroj"][] = upravovany?.cizi ? ["abebooks"] : ["databazeknih", "trhknih"];
   const tlacitka: HTMLElement[] = zdroje.map((z) => {
-    const tl = Object.assign(document.createElement("button"), { type: "button", textContent: NAZVY_ZDROJU[z], onclick: () => ((zalozka = z), vykresliZalozky(), vykresliVydani()) });
+    const tl = Object.assign(document.createElement("button"), { type: "button", textContent: NAZVY_ZDROJU[z], onclick: () => prepni(z) });
     tl.setAttribute("role", "tab");
-    tl.setAttribute("aria-selected", String(z === zalozka));
-    if (!hleda) tl.append(Object.assign(document.createElement("small"), { textContent: String(vysledkyVydani.filter((v) => v.zdroj === z).length) }));
+    tl.setAttribute("aria-selected", String(z === vybrana));
+    if (vydani) tl.append(Object.assign(document.createElement("small"), { textContent: String(vydani.filter((v) => v.zdroj === z).length) }));
     return tl;
   });
-  if (upravovany?.cizi) tlacitka.push(odkazVen("Goodreads", goodreads(dotazVydani)), odkazVen("Booklooker", booklooker(dotazVydani)));
-  $("#vydani-zalozky").replaceChildren(...tlacitka);
+  if (upravovany?.cizi) tlacitka.push(odkazVen("Goodreads", goodreads(dotaz)), odkazVen("Booklooker", booklooker(dotaz)));
+  return tlacitka;
+}
+function vykresliZalozky(hleda = false) {
+  $("#vydani-zalozky").replaceChildren(...zalozkyZdroju(hleda ? null : vysledkyVydani, zalozka, dotazVydani, (z) => ((zalozka = z), vykresliZalozky(), vykresliVydani())));
   $("#vydani-zalozky").hidden = false;
 }
 
-/** Výsledky vybrané záložky (už seřazené podle shody). */
-function vykresliVydani() {
-  const vydani = vysledkyVydani.filter((v) => v.zdroj === zalozka);
+/** Karty vydání – ve výběru přes celou obrazovku i přímo ve formuláři. */
+function kartyVydani(vydani: Vydani[], klepnuti: (v: Vydani) => void) {
   const rok = pole("rok").value.trim();
-  $("#vydani-vysledky").replaceChildren(...vydani.map((v) => {
-    const tl = Object.assign(document.createElement("button"), { type: "button", className: "vydani-polozka", onclick: () => ukazNahledVydani(v) });
+  return vydani.map((v) => {
+    const tl = Object.assign(document.createElement("button"), { type: "button", className: "vydani-polozka", onclick: () => klepnuti(v) });
     const nahled = Object.assign(document.createElement("span"), { className: "nahled" });
     const pismeno = Object.assign(document.createElement("b"), { textContent: v.nazev.charAt(0).toUpperCase() });
     if (v.obalka) {
@@ -603,7 +618,13 @@ function vykresliVydani() {
     );
     tl.append(nahled, text);
     return tl;
-  }));
+  });
+}
+
+/** Výsledky vybrané záložky (už seřazené podle shody). */
+function vykresliVydani() {
+  const vydani = vysledkyVydani.filter((v) => v.zdroj === zalozka);
+  $("#vydani-vysledky").replaceChildren(...kartyVydani(vydani, ukazNahledVydani));
   if (!vydani.length && vysledkyVydani.length) {
     $("#vydani-vysledky").append(Object.assign(document.createElement("p"), { className: "vydani-stav", textContent: `Na ${NAZVY_ZDROJU[zalozka]} nic – zkuste druhou záložku.` }));
   }
@@ -614,7 +635,16 @@ async function stahniVydani(dotaz: string, cizi: boolean): Promise<Vydani[]> {
   const o = await fetch(`${PROSTREDNIK}/vydani?q=${encodeURIComponent(dotaz)}${cizi ? "&cizi=1" : ""}`, { signal: AbortSignal.timeout(30_000) });
   const data = await o.json();
   if (!o.ok || !Array.isArray(data.vydani)) throw new Error(data.chyba);
-  return (data.vydani as Vydani[]).filter((v) => ODKAZ_PORTALU.test(v.odkaz));
+  // Při stejné shodě má přednost Databáze knih (řazení podle shody pořadí zachová).
+  const zDatabaze = (v: Vydani) => Number(v.zdroj === "databazeknih");
+  return (data.vydani as Vydani[]).filter((v) => ODKAZ_PORTALU.test(v.odkaz)).sort((a, b) => zDatabaze(b) - zDatabaze(a));
+}
+
+function ukazVysledky(vydani: Vydani[]) {
+  vysledkyVydani = vydani;
+  $("#vydani-stav").textContent = `${vydani.length} vydání – nejlepší shoda nahoře, klepnutím otevřete stránku`;
+  vykresliZalozky();
+  vykresliVydani();
 }
 
 async function hledejVydani(dotaz: string) {
@@ -639,14 +669,12 @@ async function hledejVydani(dotaz: string) {
   if (cislo !== cisloHledani) return;
 
   const kod = !/\p{L}/u.test(dotaz);
-  vysledkyVydani = seradVydani(vydani);
+  const serazene = seradVydani(vydani);
   // Otevře se záložka s nejlepší shodou (u EAN obvykle Databáze knih).
-  zalozka = vysledkyVydani[0]?.zdroj ?? zalozka;
-  stav.textContent = vydani.length ? `${vydani.length} vydání – nejlepší shoda nahoře, klepnutím otevřete stránku`
-    : cizi ? "Na AbeBooks nic – zkuste Goodreads, Booklooker nebo jiný název."
+  zalozka = serazene[0]?.zdroj ?? zalozka;
+  ukazVysledky(serazene);
+  if (!vydani.length) stav.textContent = cizi ? "Na AbeBooks nic – zkuste Goodreads, Booklooker nebo jiný název."
     : kod ? "Podle kódu nic – napište název a autora." : "Nic nenalezeno – zkuste kratší název nebo jen příjmení autora.";
-  vykresliZalozky();
-  vykresliVydani();
   if (!vydani.length) {
     if (kod) vstupVydani().value = pole("nazev").value.trim();
     vstupVydani().focus();
@@ -715,6 +743,7 @@ $("#vydani-zmenit").addEventListener("click", otevriVydani);
 $("#vydani-odebrat").addEventListener("click", () => {
   if (upravovany) upravovany.vydani = null;
   ukazVydani(null);
+  hledejPrimo();
 });
 $("#vydani-karta-obalka").addEventListener("error", (e) => ((e.target as HTMLElement).hidden = true));
 $("#vydani-hledat").addEventListener("submit", (e) => {
@@ -754,6 +783,51 @@ vydaniOkno.addEventListener("close", () => {
   const uroven = history.state?.k4u ?? 0;
   if (uroven >= 2) vlastniKrokZpet(uroven - 1);
 });
+
+/* ---------- kniha bez ISBN: vydání samo přímo ve formuláři ----------
+   Hledá se samo podle názvu a autora; klepnutí otevře stránku vydání a „Tohle je ono“ ho vybere – stejně jako v okně. */
+
+const PRIMO_KARET = 3; // zbytek je v okně, ať zůstanou po ruce i ceny
+let primo: { dotaz: string; vydani: Vydani[]; zalozka: Vydani["zdroj"]; stav: string };
+let cisloPrimo = 0; // starší hledání, které doběhne později, už nic nevykreslí
+
+function vykresliPrimo() {
+  const ukaz = !!PROSTREDNIK && upravovany?.typ === "nazev" && !upravovany.vydani && !!primo.dotaz;
+  $("#primo").hidden = !ukaz;
+  if (!ukaz) return;
+  $("#vydani-najit").hidden = true;
+  const hotovo = primo.vydani.length > 0;
+  const vydani = seradVydani(primo.vydani).filter((v) => v.zdroj === primo.zalozka);
+  $("#primo-zalozky").replaceChildren(...zalozkyZdroju(hotovo ? primo.vydani : null, primo.zalozka, primo.dotaz, (z) => ((primo.zalozka = z), vykresliPrimo())));
+  $("#primo-zalozky").hidden = !hotovo && !upravovany!.cizi;
+  $("#primo-stav").textContent = hotovo && !vydani.length ? `Na ${NAZVY_ZDROJU[primo.zalozka]} nic – zkuste druhou záložku.` : primo.stav;
+  $("#primo-vysledky").replaceChildren(...kartyVydani(vydani.slice(0, PRIMO_KARET), (v) => (otevriVydani(), ukazNahledVydani(v))));
+  $("#primo-vse").textContent = vydani.length > PRIMO_KARET ? `Všech ${vydani.length} vydání` : "Hledat jinak";
+}
+
+async function hledejPrimo() {
+  const cislo = ++cisloPrimo;
+  const kniha = upravovany;
+  if (!PROSTREDNIK || kniha?.typ !== "nazev") return;
+  const dotaz = pole("nazev").value.trim().length >= 2 ? dotazKnihy() : "";
+  if (dotaz && dotaz === primo.dotaz && primo.vydani.length) return vykresliPrimo(); // změnil se jen rok – stačí přeřadit
+  const cizi = !!kniha.cizi;
+  primo = { dotaz, vydani: [], zalozka: cizi ? "abebooks" : "databazeknih", stav: cizi ? "Hledám na AbeBooks…" : "Hledám na Databázi knih a Trhu knih…" };
+  ukazVydani(kniha.vydani ?? null);
+  if (!dotaz || kniha.vydani) return;
+  let vydani: Vydani[] = [];
+  let stav = "Nic nenalezeno – zkontrolujte název a autora.";
+  try {
+    vydani = await stahniVydani(dotaz, cizi);
+  } catch {
+    stav = navigator.onLine ? "Portály teď neodpovídají – zkuste to tlačítkem níž." : "Jste bez internetu – vydání vyberete později.";
+  }
+  if (cislo !== cisloPrimo || upravovany !== kniha || !formular.open) return;
+  // Otevře se záložka s nejlepší shodou.
+  primo = { dotaz, vydani, zalozka: seradVydani(vydani)[0]?.zdroj ?? primo.zalozka, stav: vydani.length ? "" : stav };
+  vykresliPrimo();
+}
+$("#primo-vse").addEventListener("click", otevriVydani);
 
 /* ---------- naskenované ISBN: údaje z Databáze knih a ceny z Trhu knih samy, bez klepnutí ---------- */
 
@@ -813,6 +887,30 @@ type Ceny = { nalezeno: boolean; odkaz: string; nabidky: { cena: number; vase: b
 const odkazyNaCeny = (trh: string, dotaz: string) =>
   $("#ceny-odkazy").replaceChildren(odkazVen("Trh knih", trh), odkazVen("Google", `https://www.google.com/search?q=${encodeURIComponent(`${dotaz} kniha cena`)}`));
 
+/**
+ * Doporučená prodejní cena (jen pro informaci): průměr cizích nabídek a antikvariátu, zaokrouhlený na 5 Kč.
+ * Ceny pod polovinou a nad dvojnásobkem mediánu se nepočítají – jedna přestřelená nabídka by průměr zkreslila.
+ */
+const CENA_MINIMUM = Number(document.body.dataset.minimum) || 0;
+function doporucenaCena(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvariat"]) {
+  const ceny = nabidky.filter((n) => !n.vase).map((n) => n.cena);
+  if (antikvariat) ceny.push(antikvariat.cena);
+  if (!ceny.length) return 0;
+  ceny.sort((a, b) => a - b);
+  const median = (ceny[(ceny.length - 1) >> 1] + ceny[ceny.length >> 1]) / 2;
+  const bezne = ceny.filter((c) => c >= median / 2 && c <= median * 2);
+  const pouzite = bezne.length ? bezne : ceny;
+  return Math.max(CENA_MINIMUM, Math.round(pouzite.reduce((s, c) => s + c, 0) / pouzite.length / 5) * 5);
+}
+function ukazDoporucenou(nabidky: Ceny["nabidky"], antikvariat: Ceny["antikvariat"]) {
+  const cena = doporucenaCena(nabidky, antikvariat);
+  $("#ceny-doporucena").replaceChildren(
+    ...(cena
+      ? ["Doporučená cena ", Object.assign(document.createElement("strong"), { textContent: `${cena} Kč` }), " – průměr běžných cen, jen orientačně"]
+      : ["Doporučenou cenu není z čeho spočítat – zvolte ji sami."]),
+  );
+}
+
 /** Rozptyl cen z nabídek na Trhu knih a nápověda v poli Cena. */
 function ukazNabidky({ nabidky: n, antikvariat }: Pick<Ceny, "nabidky" | "antikvariat">) {
   if (n.length) {
@@ -825,6 +923,7 @@ function ukazNabidky({ nabidky: n, antikvariat }: Pick<Ceny, "nabidky" | "antikv
     n.length > 1 || n[0]?.vase ? n.map((x) => `${x.cena}${x.vase ? " (vaše)" : ""}`).join(" · ") : "",
     antikvariat ? `${antikvariat.nazev}: ${antikvariat.cena} Kč` : "",
   ].filter(Boolean).join("\n");
+  ukazDoporucenou(n, antikvariat);
 }
 
 async function nactiCeny(isbn: string) {
@@ -834,6 +933,7 @@ async function nactiCeny(isbn: string) {
   const odkazy = (trh: string) => odkazyNaCeny(trh, isbn);
   odkazy(`https://www.trhknih.cz/hledat?q=${isbn}`);
   nabidky.textContent = "";
+  $("#ceny-doporucena").textContent = "";
   rozptyl.textContent = API ? "Načítám ceny…" : "";
   if (!API) return;
   let data: Ceny | null = null;
@@ -892,7 +992,7 @@ function udajeZmeneny(zaMs = 900) {
   cisloTrhu++;
   ukazChybi();
   clearTimeout(casovacTrhu);
-  casovacTrhu = setTimeout(hledejNaTrhu, zaMs);
+  casovacTrhu = setTimeout(() => (hledejNaTrhu(), hledejPrimo()), zaMs);
 }
 for (const k of KLICE) pole(k).addEventListener("input", () => udajeZmeneny());
 
@@ -924,6 +1024,7 @@ async function hledejNaTrhu() {
   ukazVyberTrhu(null);
   pole("cena").placeholder = "doplní PC";
   $("#ceny-nabidky").textContent = "";
+  $("#ceny-doporucena").textContent = "";
   $("#ceny").hidden = !!kniha.cizi || u.nazev.length < 2;
   if ($("#ceny").hidden) return;
   odkazyNaCeny(kniha.trhKnih?.odkaz ?? `https://www.trhknih.cz/hledat?q=${encodeURIComponent([u.nazev, u.autor].filter(Boolean).join(" "))}`, text);
@@ -987,6 +1088,7 @@ function vyberNaTrhu(v: TrhVydani) {
   if (v.autor && !pole("autor").value.trim()) pole("autor").value = v.autor;
   navigator.vibrate?.(25);
   hledejNaTrhu();
+  hledejPrimo();
 }
 
 $("#trh-neni").addEventListener("click", () => {

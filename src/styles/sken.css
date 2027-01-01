@@ -360,6 +360,10 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .vydani-pryc { width: 38px; padding: 0; display: grid; place-items: center; border-color: transparent; background: none; color: var(--slaby); }
 .vydani-pryc svg { width: 18px; height: 18px; }
 
+/* Kniha bez ISBN: vydání rovnou ve formuláři */
+.primo { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 1px solid var(--linka); background: var(--pozadi); }
+.primo-nadpis { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; color: var(--slaby); }
+
 /* Výběr vydání přes celou obrazovku */
 .vydani {
   width: 100%; height: 100%; max-width: none; max-height: none;
@@ -464,6 +468,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .ceny-hlava strong { font-size: 1.1rem; }
 .ceny p { margin: 0; color: var(--slaby); font-size: 0.88rem; white-space: pre-line; }
 .ceny p:empty { display: none; }
+.ceny .ceny-doporucena strong { color: var(--text); font-size: 1.1rem; }
 .ceny-odkazy { display: flex; gap: 8px; margin-top: 2px; }
 .ceny-odkazy a {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 12px;

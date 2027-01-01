@@ -21,6 +21,9 @@ export const PROSTREDNIK = String((nastaveni as { prostrednik?: string }).prostr
 /** Přihlášení do /sken/ a ceny z Trhu knih (Cloudflare Worker, složka `prostrednik-sken/`). Prázdné = bez přihlášení a cen. */
 export const SKEN_API = String((nastaveni as { skenApi?: string }).skenApi ?? "").replace(/\/+$/, "");
 
+/** Nejnižší prodejní cena knihy (Kč) – pod ni nejde ani doporučená cena v /sken/. */
+export const CENA_MINIMUM = Number((nastaveni as { ceny?: { minimum?: number } }).ceny?.minimum ?? 0);
+
 /** Provozovatel e-shopu (obchodní podmínky, ochrana údajů, patička, e-maily). Prázdné údaje se nevypisují. */
 export const PROVOZOVATEL: { jmeno: string; ico: string; adresa: string; platceDph: boolean } = {
   jmeno: "", ico: "", adresa: "", platceDph: false,
