@@ -117,10 +117,16 @@ async function uloziste<T>(rezim: IDBTransactionMode, akce: (s: IDBObjectStore) 
     p.onerror = () => chyba(p.error);
   });
 }
+/* Fotka se ukládá jako holá data: Safari umí Blob z databáze po přepsání záznamu ztratit. Starší záznamy mají ještě Blob. */
+type UlozenaFoto = Blob | { data: ArrayBuffer; typ: string } | null;
+const zUlozene = (foto: UlozenaFoto) => (foto && "data" in foto ? new Blob([foto.data], { type: foto.typ }) : foto);
 // Starší záznamy (před přidáním kusů) dostanou 1 kus.
 const vsechny = async () =>
-  (await uloziste<Sken[]>("readonly", (s) => s.getAll())).map((s) => ({ ...s, kusu: s.kusu || 1 })).sort((a, b) => b.kdy.localeCompare(a.kdy));
-const uloz = (sken: Sken) => uloziste("readwrite", (s) => s.put(sken));
+  (await uloziste<(Omit<Sken, "foto"> & { foto: UlozenaFoto })[]>("readonly", (s) => s.getAll())).map((s): Sken => ({ ...s, foto: zUlozene(s.foto), kusu: s.kusu || 1 })).sort((a, b) => b.kdy.localeCompare(a.kdy));
+async function uloz(sken: Sken) {
+  const foto: UlozenaFoto = sken.foto && { data: await sken.foto.arrayBuffer(), typ: sken.foto.type };
+  await uloziste("readwrite", (s) => s.put({ ...sken, foto }));
+}
 const smaz = (id: string) => uloziste("readwrite", (s) => s.delete(id));
 
 /* ---------- veřejný katalog (upozornění „tuhle už máte“) ---------- */
@@ -219,18 +225,44 @@ $("#cizi").addEventListener("click", () => {
 async function naObrazek(platno: HTMLCanvasElement): Promise<Blob> {
   const naBlob = (typ: string, kvalita: number) => new Promise<Blob | null>((r) => platno.toBlob(r, typ, kvalita));
   const webp = await naBlob("image/webp", 0.82);
-  return webp?.type === "image/webp" ? webp : (await naBlob("image/jpeg", 0.85))!;
+  const obrazek = webp?.type === "image/webp" ? webp : await naBlob("image/jpeg", 0.85);
+  uvolni(platno);
+  if (!obrazek) throw new Error("obrázek se nepodařilo vytvořit");
+  return obrazek;
 }
 
 /** Obrázek na plátno: delší strana nejvýš `max`, malé obrázky se zvětší aspoň na `min`. */
 async function naPlatno(soubor: Blob, max: number, min = 0) {
-  const obraz = await createImageBitmap(soubor, { imageOrientation: "from-image" });
-  const delsi = Math.max(obraz.width, obraz.height);
+  const obraz = await nactiObraz(soubor);
+  const [sirka, vyska] = obraz instanceof HTMLImageElement ? [obraz.naturalWidth, obraz.naturalHeight] : [obraz.width, obraz.height];
+  const delsi = Math.max(sirka, vyska);
   const pomer = Math.min(max / delsi, Math.max(1, min / delsi));
-  const platno = Object.assign(document.createElement("canvas"), { width: Math.round(obraz.width * pomer), height: Math.round(obraz.height * pomer) });
+  const platno = Object.assign(document.createElement("canvas"), { width: Math.round(sirka * pomer), height: Math.round(vyska * pomer) });
   platno.getContext("2d")!.drawImage(obraz, 0, 0, platno.width, platno.height);
+  if (obraz instanceof HTMLImageElement) URL.revokeObjectURL(obraz.src);
+  else obraz.close(); // velká fotka drží stovky MB – iPhone by po pár knihách další nenačetl
   return platno;
 }
+
+/** Když fotku nezvládne createImageBitmap (málo paměti, formát HEIC), zkusí ji prohlížeč načíst jako běžný obrázek. */
+async function nactiObraz(soubor: Blob): Promise<ImageBitmap | HTMLImageElement> {
+  try {
+    return await createImageBitmap(soubor, { imageOrientation: "from-image" });
+  } catch {
+    const obr = new Image();
+    obr.src = URL.createObjectURL(soubor);
+    try {
+      await obr.decode();
+    } catch (chyba) {
+      URL.revokeObjectURL(obr.src);
+      throw chyba;
+    }
+    return obr;
+  }
+}
+
+/** Uvolní paměť plátna hned (Safari ji jinak drží a má na ni strop). */
+const uvolni = (platno: HTMLCanvasElement | null) => platno && (platno.width = platno.height = 0);
 
 /* ---------- tlačítko Zpět (Android) / gesto zpět (iPhone) zavře okno nebo kameru ---------- */
 
@@ -436,7 +468,8 @@ function zavritFormular() {
 
 let urlNahledu = "";
 function ukazFoto(foto: Blob | null) {
-  $("#foto-prazdne").hidden = !!foto;
+  $("#foto-chyba").hidden = true;
+  $("#foto-prazdne").hidden = $("#foto-galerie").hidden = !!foto;
   $("#foto-karta").hidden = !foto;
   URL.revokeObjectURL(urlNahledu);
   urlNahledu = foto ? URL.createObjectURL(foto) : "";
@@ -462,22 +495,41 @@ pole("kusu").addEventListener("change", () => nastavKusy(Number(pole("kusu").val
 let zdrojObalky: ZdrojObalky | null = null;
 
 async function upravObalku(zdroj: ZdrojObalky) {
-  const vysledek = await oriznout(zdroj);
-  if (!vysledek) return;
+  const chyba = $("#foto-chyba");
+  const kniha = upravovany;
+  chyba.textContent = "Načítám fotku…";
+  chyba.hidden = false;
+  let vysledek: Awaited<ReturnType<typeof oriznout>>;
+  try {
+    vysledek = await oriznout(zdroj);
+  } catch (e) {
+    // Hláška patří do formuláře – toast by za otevřeným oknem nebyl vidět.
+    chyba.textContent = `Fotku se nepodařilo načíst. Zkuste ji vyfotit znovu, případně stránku obnovte. (${e instanceof Error ? e.message || e.name : e})`;
+    return;
+  }
+  chyba.hidden = true;
+  if (!vysledek || upravovany !== kniha) return;
   zdrojObalky = vysledek.zdroj;
   novaFoto = vysledek.foto;
   ukazFoto(novaFoto);
 }
 
-const vyfotitObalku = () => $<HTMLInputElement>("#foto-vstup").click();
+/** Vstup se maže před výběrem (ne po něm), ať jde vybrat stejná fotka znovu a soubor zůstane čitelný. */
+function otevriVstup(vyber: string) {
+  const vstup = $<HTMLInputElement>(vyber);
+  vstup.value = "";
+  vstup.click();
+}
+const vyfotitObalku = () => otevriVstup("#foto-vstup");
+$("#foto-galerie").addEventListener("click", () => otevriVstup("#foto-galerie-vstup"));
 $("#foto-prazdne").addEventListener("click", vyfotitObalku);
 $("#foto-znovu").addEventListener("click", vyfotitObalku);
-$<HTMLInputElement>("#foto-vstup").addEventListener("change", (e) => {
-  const vstup = e.target as HTMLInputElement;
-  const soubor = vstup.files?.[0];
-  vstup.value = "";
-  if (soubor) upravObalku({ foto: soubor, otoceni: 0, vyrez: null });
-});
+for (const vyber of ["#foto-vstup", "#foto-galerie-vstup"]) {
+  $(vyber).addEventListener("change", (e) => {
+    const soubor = (e.target as HTMLInputElement).files?.[0];
+    if (soubor) upravObalku({ foto: soubor, otoceni: 0, vyrez: null });
+  });
+}
 
 const upravitOrez = () => {
   const foto = novaFoto === undefined ? upravovany?.foto : novaFoto;
@@ -1461,15 +1513,8 @@ function vyriznout() {
 
 /** Otevře editor ořezu; vrátí oříznutou obálku a stav pro pozdější úpravu, nebo null (Zrušit). */
 async function oriznout(z: ZdrojObalky): Promise<{ foto: Blob; zdroj: ZdrojObalky } | null> {
-  toast("Načítám fotku…");
-  try {
-    otoceni = z.otoceni;
-    zdroj = otoc(await naPlatno(z.foto, 2000), otoceni);
-  } catch {
-    toast("Fotku se nepodařilo načíst");
-    return null;
-  }
-  $("#toast").hidden = true;
+  otoceni = z.otoceni;
+  zdroj = otoc(await naPlatno(z.foto, 2000), otoceni);
   orez.returnValue = "";
   orez.showModal();
   history.pushState({ k4u: 2 }, "");
@@ -1479,6 +1524,7 @@ async function oriznout(z: ZdrojObalky): Promise<{ foto: Blob; zdroj: ZdrojObalk
   kresli();
   const ok = await new Promise<boolean>((r) => (orezHotovo = r));
   const vysledek = ok ? { foto: await vyriznout(), zdroj: { foto: z.foto, otoceni, vyrez: vyrez() } } : null;
+  uvolni(zdroj);
   zdroj = null;
   return vysledek;
 }
@@ -1577,6 +1623,7 @@ async function prectiText(soubor: File) {
   };
   const platno = await naPlatno(soubor, 1600, 1200);
   const { data, width, height } = platno.getContext("2d")!.getImageData(0, 0, platno.width, platno.height);
+  uvolni(platno);
   const prectene = await ocrUloha({ sirka: width, vyska: height, data }, [data.buffer]);
   const rok = rokZTextu(prectene.filter((r) => r.jistota > 0.6).map((r) => r.text));
   const radky = prectene
