@@ -125,20 +125,25 @@ const smaz = (id: string) => uloziste("readwrite", (s) => s.delete(id));
 
 /* ---------- veřejný katalog (upozornění „tuhle už máte“) ---------- */
 
-let katalog: { nazev: string; autor: string; text: string; kody: string }[] = [];
+/** ISBN-10 i ISBN-13 téže knihy → stejný klíč (devět číslic uprostřed): v nabídce bývá „8086128628“, kamera čte „9788086128627“. */
+function klicKodu(text: string) {
+  const kod = cislice(text);
+  return /^978\d{10}$/.test(kod) ? kod.slice(3, 12) : /^\d{9}[\dX]$/.test(kod) ? kod.slice(0, 9) : kod;
+}
+
+let katalog: { nazev: string; autor: string; text: string; kod: string }[] = [];
 fetch(document.body.dataset.rejstrik!)
   .then((r) => r.json())
   .then((data: (string | number)[][]) => {
     // Formát hledani.json: [id, slug, název, autor, cena, rok, nakladatel, isbn, fotka]
-    katalog = data.map((z) => ({ nazev: String(z[2]), autor: String(z[3]), text: bezDiakritiky(String(z[2])), kody: cislice(String(z[7])) }));
+    katalog = data.map((z) => ({ nazev: String(z[2]), autor: String(z[3]), text: bezDiakritiky(String(z[2])), kod: klicKodu(String(z[7])) }));
     vykresli(); // doplní názvy známých knih a štítky „už máte“
   })
   .catch(() => {});
 
 function uzMate(s: Pick<Sken, "typ" | "ean" | "nazev">): string | null {
   if (s.typ === "kod") {
-    const kod = cislice(s.ean);
-    return kod.length >= 10 ? katalog.find((k) => k.kody.includes(kod))?.nazev ?? null : null;
+    return cislice(s.ean).length >= 10 ? katalog.find((k) => k.kod === klicKodu(s.ean))?.nazev ?? null : null;
   }
   const hledany = bezDiakritiky(s.nazev);
   return hledany ? katalog.find((k) => k.text === hledany)?.nazev ?? null : null;
