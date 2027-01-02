@@ -3,6 +3,7 @@
  * Běží jen na GitHubu (web.yml); soubory v repozitáři se nemění, trvale knihy odepíše aplikace v PC.
  *
  *   node scripts/odeber-prodane.mjs             upraví knihy.json a feed, zapíše public/prodane.json
+ *                                               (z něj bere knihy i tabulka balení – tabulka-baleni/Kod.gs)
  *   node scripts/odeber-prodane.mjs --zmena     jen zjistí, jestli je co měnit (prodeje.yml) → výstup „zmena=true/false“
  */
 
@@ -41,23 +42,27 @@ if (process.argv.includes("--zmena")) {
   process.exit(0);
 }
 
+const minule = await nacti(NA_WEBU).catch(() => []);
 let prodeje;
 try {
   prodeje = await nacti(ADRESA);
 } catch (chyba) {
   // Cloudflare neodpovídá → platí seznam z minulého sestavení, ať se prodané knihy na web nevrátí.
   console.log(`::warning::Seznam prodejů se nenačetl (${chyba.message}), beru minulý z webu`);
-  prodeje = await nacti(NA_WEBU).catch(() => []);
+  prodeje = minule;
 }
 
 const dataKnih = soubor("src", "data", "knihy.json");
 const data = JSON.parse(fs.readFileSync(dataKnih, "utf8"));
 const hotove = new Set(data.prodeje ?? []); // tyhle už odepsala aplikace
 const priplatek = config.ceny?.priplatekFeed ?? 0;
+// Která kniha to byla: od aplikace, jinak z tohohle nebo minulého sestavení.
+const zname = new Map(minule.map((p) => [p.klic, p.kniha]));
 const pryc = new Set();
 let odebrano = 0;
 
 for (const p of prodeje) {
+  p.kniha = data.prodane?.[p.klic] ?? zname.get(p.klic);
   if (hotove.has(p.klic)) continue;
   const nalez = najdiProdanou(p, data.knihy, priplatek);
   if (!nalez) {
@@ -65,6 +70,7 @@ for (const p of prodeje) {
     continue;
   }
   const k = nalez.kniha;
+  p.kniha = { id: k.id, nazev: k.nazev, box: k.box };
   k.kusu--;
   // Prodaná nabídka na Trhu knih už druhý prodej neurčí.
   if (p.vydani && k.tk) k.tk = k.tk.filter(([v, cislo]) => v !== p.vydani || p.zbyle?.includes(cislo));
