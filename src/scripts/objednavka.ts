@@ -2,8 +2,8 @@
  * Nákupní košík a objednávka více knih najednou.
  * Košík je v localStorage („kosik“), sdílí se mezi záložkami. Knihy přidávají tlačítka data-do-kosiku.
  * Doprava = výdejní místo z mapy Zaslat (app.zaslat.cz) za celou objednávku, platba předem (QR Platba,
- * VS = číslo objednávky) nebo na dobírku. Odeslání přes Worker `kniha4u-objednavky` (uloží a rozešle): e-mail obchodu (s tlačítkem
- * „Potvrdit objednávku“ = předvyplněný e-mail zákazníkovi) a potvrzení o přijetí zákazníkovi.
+ * VS = číslo objednávky) nebo na dobírku. Odeslání přes Worker `kniha4u-objednavky` (uloží a rozešle): e-mail obchodu
+ * a potvrzení o přijetí zákazníkovi. Objednávku obchod potvrzuje v aplikaci v PC, ne z e-mailu.
  */
 
 type Nastaveni = {
@@ -388,28 +388,6 @@ if (okno) {
 
   type Objednavka = { cislo: string; knihy: Kniha[]; castka: number; predem: boolean; misto: string; mistoKratce: string; doprava: number; z: Record<"jmeno" | "email" | "telefon" | "poznamka", string> };
 
-  /** Text e-mailu, kterým obchod objednávku potvrdí (tlačítko „Potvrdit objednávku“ = mailto zákazníkovi). */
-  function textPotvrzeni(o: Objednavka) {
-    return [
-      "Dobrý den,",
-      "",
-      `děkujeme – Vaši objednávku č. ${o.cislo} potvrzujeme ✅`,
-      "",
-      "📚 OBJEDNÁVKA",
-      ...o.knihy.map((k) => `• ${k.nazev} – ${kc(k.cena)}`),
-      `• Doprava (${o.mistoKratce}) – ${kc(o.doprava)}`,
-      ...(!o.predem && nastaveni.dobirka ? [`• Dobírka – ${kc(nastaveni.dobirka)}`] : []),
-      `Celkem: ${kc(o.castka)}`,
-      "",
-      ...(o.predem
-        ? ["💳 PLATBA", `Účet: ${nastaveni.ucet}`, `Variabilní symbol: ${o.cislo}`, `Částka: ${kc(o.castka)}`, "", "Knihy odešleme do 3 pracovních dnů od připsání platby."]
-        : ["💳 PLATBA", `Na dobírku – ${kc(o.castka)} zaplatíte při převzetí.`, "", "Knihy odešleme do 3 pracovních dnů."]),
-      "",
-      "Příjemné čtení přeje",
-      "Kniha4U · kniha4u.cz",
-    ].join("\n");
-  }
-
   function obsahEmailu(pro: "obchod" | "zakaznik", o: Objednavka) {
     const { z } = o;
     const zpusob = o.predem ? `Platba PŘEDEM převodem (VS ${o.cislo})` : `Platba na DOBÍRKU${nastaveni.dobirka ? ` (+ ${kc(nastaveni.dobirka)})` : ""}`;
@@ -424,7 +402,6 @@ if (okno) {
     if (pro === "obchod") {
       // Kde knihy najít – hned pod nadpisem, každá na svém řádku: „BOX111 | Vyšší život“
       const umisteni = o.knihy.map((k) => html(`${k.box || "bez boxu"} | ${k.nazev}`)).join("<br>");
-      const potvrdit = `mailto:${z.email}?subject=${encodeURIComponent(`Potvrzení objednávky č. ${o.cislo} – Kniha4U`)}&body=${encodeURIComponent(textPotvrzeni(o))}`;
       return obalEmailu(
         `<div style="display:inline-block;padding:6px 14px;border-radius:999px;background:${BARVY.panel};font-size:13px;font-weight:700;letter-spacing:.02em">Nová objednávka z webu kniha4u.cz · č. ${o.cislo}</div>
          <div style="margin:14px 0 20px;padding:16px 20px;border-radius:18px;background:${BARVY.text};color:#fafaf7;font-size:19px;font-weight:700;line-height:1.5">${umisteni}</div>
@@ -438,10 +415,9 @@ if (okno) {
            (poznamka ? radek("Poznámka", poznamka, true) : ""),
          )}
          <div style="margin-top:24px">
-           ${tlacitko(potvrdit, "Potvrdit objednávku")}
            ${tlacitko(`mailto:${z.email}?subject=${encodeURIComponent(`Objednávka č. ${o.cislo} – Kniha4U`)}`, "Odpovědět zákazníkovi", false)}
          </div>
-         <p style="margin:6px 0 0;color:${BARVY.slaby};font-size:13px">„Potvrdit objednávku“ otevře předvyplněný e-mail zákazníkovi – zkontrolujte ho a odešlete.</p>`,
+         <p style="margin:6px 0 0;color:${BARVY.slaby};font-size:13px">Objednávku potvrďte v aplikaci Kniha4U na stránce Objednávky – zákazníkovi odejde e-mail sám.</p>`,
         pravni,
       );
     }
