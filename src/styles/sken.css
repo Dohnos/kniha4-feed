@@ -69,6 +69,26 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .hlava strong { display: block; font-size: 1.15rem; letter-spacing: -0.02em; }
 .hlava span { font-size: 0.86rem; opacity: 0.65; }
 
+/* ---------- rozpracovaný box ---------- */
+.pokracovat {
+  display: flex; align-items: stretch; gap: 10px;
+  max-width: calc(var(--sirka) - 32px); width: calc(100% - 32px); margin: 16px auto 0; padding: 6px;
+  border-radius: 22px; background: var(--plocha); border: 1px solid var(--linka);
+}
+.pokracovat button { border: 0; cursor: pointer; text-align: left; transition: transform 0.12s; }
+.pokracovat button:active { transform: scale(0.98); }
+.pokracovat small { font-size: 0.8rem; font-weight: 600; }
+.pokracovat-box { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 8px 6px 8px 12px; background: none; color: var(--slaby); font-size: 0.86rem; }
+.pokracovat-box strong { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); font-size: 1.7rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.01em; }
+.pokracovat-box strong span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pokracovat-box svg { width: 17px; height: 17px; color: var(--slaby); }
+.pokracovat-posledni { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pokracovat-posledni:empty { display: none; }
+.pokracovat-dalsi { display: grid; align-content: center; gap: 2px; max-width: 45%; padding: 8px 14px; border-radius: 17px; background: var(--plocha-2); color: var(--text); }
+.pokracovat-dalsi b { display: flex; align-items: center; gap: 6px; font-size: 1.02rem; }
+.pokracovat-dalsi b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pokracovat-dalsi svg { width: 18px; height: 18px; }
+
 /* ---------- seznam ---------- */
 .seznam { display: grid; gap: 10px; padding: 16px; max-width: var(--sirka); margin: 0 auto; }
 .polozka {
@@ -106,7 +126,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .stitek-pozor { background: color-mix(in srgb, var(--pozor) 18%, transparent); color: var(--pozor); }
 .stitek-ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 
-.prazdno { display: grid; justify-items: center; gap: 8px; padding: 18vh 32px 0; text-align: center; color: var(--slaby); max-width: var(--sirka); margin: 0 auto; }
+.prazdno { display: grid; justify-items: center; gap: 8px; padding: 10vh 32px 0; text-align: center; color: var(--slaby); max-width: var(--sirka); margin: 0 auto; }
 .prazdno svg { width: 56px; height: 56px; stroke-width: 1.4; color: var(--text); margin-bottom: 8px; }
 .prazdno strong { font-size: 1.25rem; color: var(--text); }
 .prazdno p { margin: 0; font-size: 0.95rem; }

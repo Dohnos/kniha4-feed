@@ -137,12 +137,12 @@ function klicKodu(text: string) {
   return /^978\d{10}$/.test(kod) ? kod.slice(3, 12) : /^\d{9}[\dX]$/.test(kod) ? kod.slice(0, 9) : kod;
 }
 
-let katalog: { nazev: string; autor: string; text: string; kod: string }[] = [];
+let katalog: { id: number; nazev: string; autor: string; text: string; kod: string; boxy: string[] }[] = [];
 fetch(document.body.dataset.rejstrik!)
   .then((r) => r.json())
   .then((data: (string | number)[][]) => {
-    // Formát hledani.json: [id, slug, název, autor, cena, rok, nakladatel, isbn, fotka]
-    katalog = data.map((z) => ({ nazev: String(z[2]), autor: String(z[3]), text: bezDiakritiky(String(z[2])), kod: klicKodu(String(z[7])) }));
+    // Formát hledani.json: [id, slug, název, autor, cena, rok, nakladatel, isbn, fotka, box]
+    katalog = data.map((z) => ({ id: Number(z[0]), nazev: String(z[2]), autor: String(z[3]), text: bezDiakritiky(String(z[2])), kod: klicKodu(String(z[7])), boxy: String(z[9] ?? "").split(",").map((b) => b.trim()) }));
     vykresli(); // doplní názvy známých knih a štítky „už máte“
   })
   .catch(() => {});
@@ -206,6 +206,46 @@ const posledniBoxy = (): string[] => JSON.parse(localStorage.getItem("boxy") ?? 
 function zapamatujBox(box: string) {
   if (box) localStorage.setItem("boxy", JSON.stringify([box, ...posledniBoxy().filter((b) => b !== box)].slice(0, 6)));
 }
+
+/* ---------- rozpracovaný box („Pokračujte v BOX192“) ----------
+   Drží se, dokud uživatel nedá „Další“ nebo neuloží první knihu do následujícího boxu. Jedna kniha uložená jinam ho nezmění.
+   Poprvé se vezme z naposledy přidané knihy v katalogu. */
+const boxNyni = () => localStorage.getItem("box-nyni") ?? "";
+/** BOX192 → BOX193, A09 → A10; box bez čísla na konci další nemá. */
+const dalsiBox = (box: string) => (/\d+$/.test(box) ? box.replace(/\d+$/, (c) => String(Number(c) + 1).padStart(c.length, "0")) : "");
+function nastavBox(box: string) {
+  localStorage.setItem("box-nyni", box);
+  zapamatujBox(box);
+}
+
+function ukazBox(skeny: Sken[]) {
+  const posledni = katalog.reduce<(typeof katalog)[number] | null>((p, k) => (k.boxy[0] && k.id > (p?.id ?? 0) ? k : p), null);
+  if (!boxNyni() && posledni) nastavBox(posledni.boxy[0]);
+  const box = boxNyni();
+  $("#pokracovat").hidden = !box;
+  if (!box) return;
+  const vTelefonu = skeny.filter((s) => s.box === box); // nejnovější první
+  const vNabidce = katalog.filter((k) => k.boxy.includes(box)).sort((a, b) => b.id - a.id);
+  const kniha = vTelefonu[0] ? uzMate(vTelefonu[0]) ?? (vTelefonu[0].nazev || `EAN ${vTelefonu[0].ean}`) : vNabidce[0]?.nazev;
+  $("#box-nyni").textContent = box;
+  $("#box-stav").textContent =
+    [vNabidce.length ? `${knih(vNabidce.length)} na webu` : "", vTelefonu.length ? `${knih(vTelefonu.length)} v telefonu` : ""].filter(Boolean).join(" · ") || "Zatím prázdný";
+  $("#box-posledni").textContent = kniha ? `Naposledy: ${kniha}` : "";
+  $("#box-dalsi").hidden = !dalsiBox(box);
+  $("#box-dalsi-nazev").textContent = dalsiBox(box);
+}
+
+$("#box-dalsi").addEventListener("click", async () => {
+  const puvodni = boxNyni();
+  nastavBox(dalsiBox(puvodni));
+  navigator.vibrate?.(25);
+  await vykresli();
+  toast(`Pokračujete v ${boxNyni()}`, { text: "Vrátit", fn: () => (nastavBox(puvodni), vykresli()) });
+});
+$("#box-zmenit").addEventListener("click", () => {
+  const box = prompt("Ve kterém boxu pokračujete?", boxNyni())?.trim().toUpperCase();
+  if (box) nastavBox(box), vykresli();
+});
 
 /* Režim podle vlajky EU: vypnutá = české knihy (Databáze knih, Trh knih), zapnutá = cizojazyčné
    (AbeBooks + odkazy Goodreads a Booklooker). Platí pro nově přidané knihy; každá si režim nese s sebou. */
@@ -305,6 +345,7 @@ const urlFotek = new Map<string, string>();
 
 async function vykresli() {
   const skeny = await vsechny();
+  ukazBox(skeny);
   const kusu = skeny.reduce((s, k) => s + k.kusu, 0);
   const cena = skeny.reduce((s, k) => s + (Number(k.cena) || 0) * k.kusu, 0);
   $("#pocet").textContent = skeny.length ? `${knih(skeny.length)}${kusu > skeny.length ? ` · ${kusu} ks` : ""}${cena ? ` · ${cena.toLocaleString("cs-CZ")} Kč` : ""}` : "Zatím nic";
@@ -407,12 +448,14 @@ function prejeti(karta: HTMLElement, s: Sken) {
 
 let upravovany: Sken | null = null;
 let novaFoto: Blob | null | undefined;
+let jeNova = false; // právě přidávaná kniha (ne úprava uložené)
 
 function otevriFormular(sken: Partial<Sken> & Pick<Sken, "typ">, zprava?: string, foti = false) {
-  upravovany = { id: crypto.randomUUID(), ean: "", nazev: "", autor: "", rok: "", box: posledniBoxy()[0] ?? "", cena: "", kusu: 1, poznamka: "", foto: null, kdy: new Date().toISOString(), cizi: jeCizi(), ...sken };
+  upravovany = { id: crypto.randomUUID(), ean: "", nazev: "", autor: "", rok: "", box: boxNyni() || (posledniBoxy()[0] ?? ""), cena: "", kusu: 1, poznamka: "", foto: null, kdy: new Date().toISOString(), cizi: jeCizi(), ...sken };
   novaFoto = undefined;
   zdrojObalky = null;
   const novy = !sken.id;
+  jeNova = novy;
   $("#formular-nadpis").textContent = novy ? (sken.typ === "kod" ? "Naskenovaná kniha" : "Kniha bez kódu") : "Upravit";
   $("#pole-kod").hidden = sken.typ !== "kod";
   $("#pole-nazev").hidden = sken.typ !== "nazev";
@@ -601,7 +644,12 @@ formular.addEventListener("close", async () => {
   dohledejUlozenou(sken, !sken.cena && !cenaRucne);
   zapamatujBox(sken.box);
   navigator.vibrate?.(25);
-  toast("Uloženo");
+  const jinam = jeNova && !!sken.box && sken.box !== boxNyni();
+  if (jinam && (!boxNyni() || sken.box === dalsiBox(boxNyni()))) {
+    nastavBox(sken.box);
+    toast(`Uloženo – pokračujete v ${sken.box}`);
+  } else if (jinam) toast(`Uloženo do ${sken.box}`, { text: "Pokračovat v něm", fn: () => (nastavBox(sken.box), vykresli()) });
+  else toast("Uloženo");
   await vykresli();
   if (akce === "dalsi") sken.typ === "kod" ? spustKameru() : otevriFormular({ typ: "nazev" }, undefined, fotiDalsi);
   fotiDalsi = false;

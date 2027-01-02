@@ -37,6 +37,20 @@ import "../../styles/sken.css";
       </div>
     </header>
 
+    <!-- Rozpracovaný box: kde pokračovat, klepnutím na název jde změnit -->
+    <section class="pokracovat" id="pokracovat" aria-label="Rozpracovaný box" hidden>
+      <button class="pokracovat-box" id="box-zmenit" type="button">
+        <small>Pokračujte v boxu</small>
+        <strong><span id="box-nyni"></span><svg viewBox="0 0 24 24" aria-label="Změnit"><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></strong>
+        <span id="box-stav"></span>
+        <span class="pokracovat-posledni" id="box-posledni"></span>
+      </button>
+      <button class="pokracovat-dalsi" id="box-dalsi" type="button">
+        <small>Hotovo, další</small>
+        <b><span id="box-dalsi-nazev"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></b>
+      </button>
+    </section>
+
     <main id="seznam" class="seznam"></main>
 
     <div class="prazdno" id="prazdno">
