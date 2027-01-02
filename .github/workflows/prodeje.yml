@@ -1,0 +1,29 @@
+# Každou hodinu se zeptá Workeru kniha4u-trhknih, jestli se něco prodalo (e-shop, Trh knih, Aukro).
+# Když ano, spustí sestavení webu (web.yml), které prodané knihy vynechá z katalogu i feedu. PC může být vypnuté.
+name: Prodeje
+
+on:
+  schedule:
+    - cron: "25 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: prodeje
+        run: node scripts/odeber-prodane.mjs --zmena
+      - if: steps.prodeje.outputs.zmena == 'true'
+        run: gh workflow run web.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

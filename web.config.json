@@ -4,6 +4,7 @@
   "opona": false,
   "prostrednik": "https://kniha4u-vydani.j-dohnos-3c4.workers.dev",
   "skenApi": "https://kniha4u-sken.j-dohnos-3c4.workers.dev",
+  "prodeje": "https://kniha4u-trhknih.j-dohnos-3c4.workers.dev/stazene",
   "ceny": {
     "minimum": 49,
     "priplatekFeed": 10

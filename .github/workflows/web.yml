@@ -30,6 +30,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: node scripts/odeber-prodane.mjs # co se prodalo jinde, na web nejde
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
