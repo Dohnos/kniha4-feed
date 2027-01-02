@@ -43,7 +43,7 @@ export function ucetNaIban(ucet: string): string {
 }
 
 type Objednavky = {
-  emailjs: { publicKey: string; serviceId: string; templateId: string };
+  adresa: string;
   ucet: string;
   doprava: Record<string, number>;
   dobirka: number;
@@ -51,14 +51,15 @@ type Objednavky = {
 const objednavky = (nastaveni as { objednavky?: Objednavky }).objednavky;
 
 /**
- * Objednávky z webu (košík a objednávkový formulář): EmailJS, účet pro platbu předem a ceny dopravy.
- * Aktivní, jen když je vyplněno EmailJS i platné číslo účtu – jinak tlačítko otevře e-mail.
+ * Objednávky z webu (košík a objednávkový formulář): adresa Workeru `kniha4u-objednavky` (uloží objednávku a pošle
+ * e-maily), účet pro platbu předem a ceny dopravy.
+ * Aktivní, jen když je vyplněná adresa i platné číslo účtu – jinak tlačítko otevře e-mail.
  */
 export const OBJEDNAVKY = objednavky && {
   ...objednavky,
   iban: ucetNaIban(objednavky.ucet),
   email: KONTAKT.email ?? "",
-  aktivni: Boolean(objednavky.emailjs.publicKey && objednavky.emailjs.serviceId && objednavky.emailjs.templateId && ucetNaIban(objednavky.ucet)),
+  aktivni: Boolean(objednavky.adresa && ucetNaIban(objednavky.ucet)),
 };
 
 /** Nákupní košík (tlačítka „Koupit“, ikona v liště, objednávka více knih) – jen s funkčními objednávkami. */

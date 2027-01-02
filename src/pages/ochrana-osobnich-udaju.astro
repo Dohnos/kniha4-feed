@@ -1,7 +1,7 @@
 ---
 /** Zásady ochrany osobních údajů (nařízení EU 2016/679 – GDPR, zákon č. 110/2019 Sb.). */
 import Zaklad from "../layouts/Zaklad.astro";
-import { KONTAKT, NAZEV_WEBU, identitaProvozovatele, odkaz } from "../lib/web";
+import { KONTAKT, NAZEV_WEBU, OBJEDNAVKY, identitaProvozovatele, odkaz } from "../lib/web";
 
 const email = KONTAKT.email ?? "";
 const ucinnost = "1. 11. 2026";
@@ -51,7 +51,8 @@ const ucinnost = "1. 11. 2026";
     <section>
       <h2>Kdo údaje může vidět (příjemci a zpracovatelé)</h2>
       <ul>
-        <li><strong>EmailJS</strong> (emailjs.com) – odeslání objednávky z formuláře e-mailem. Poskytovatel může údaje zpracovávat i mimo EU; předání probíhá jen se zárukami podle GDPR.</li>
+        {OBJEDNAVKY?.adresa && <li><strong>Cloudflare, Inc.</strong> – přijetí objednávky a její uložení (i s PDF faktury) v databázi umístěné v Evropské unii. Objednávky starší než 3 roky se automaticky mažou.</li>}
+        <li><strong>EmailJS</strong> (emailjs.com) – odeslání e-mailů k objednávce. Poskytovatel může údaje zpracovávat i mimo EU; předání probíhá jen se zárukami podle GDPR.</li>
         <li><strong>Seznam.cz, a.s.</strong> – e-mailová schránka, do které objednávky přicházejí.</li>
         <li><strong>Dopravce</strong> podle vaší volby – <strong>Česká pošta, s.p.</strong> (Balíkovna) nebo <strong>Zásilkovna s.r.o.</strong> – jméno, telefon a e-mail kvůli doručení.</li>
         <li><strong>Zaslat.cz</strong> – mapa výdejních míst v objednávce. Do mapy žádné osobní údaje nezadáváte.</li>

@@ -2,8 +2,8 @@
 /**
  * Nákupní košík a objednávka (na každé stránce, když jsou objednávky zapnuté – viz KOSIK v lib/web.ts).
  * Knihy se přidávají tlačítky s atributem data-do-kosiku (údaje v data-kniha), okno otevírá data-kosik-otevrit.
- * Objednávka: kontakt, výdejní místo (mapa Zaslat), platba předem (QR) nebo na dobírku; odesílá se přes
- * EmailJS – jeden e-mail obchodu, druhý zákazníkovi. Logika je v scripts/objednavka.ts.
+ * Objednávka: kontakt, výdejní místo (mapa Zaslat), platba předem (QR) nebo na dobírku; odesílá se na
+ * Worker `kniha4u-objednavky`, který ji uloží a pošle e-mail obchodu i zákazníkovi. Logika je v scripts/objednavka.ts.
  */
 import Ikona from "./Ikona.astro";
 import { OBJEDNAVKY, absolutni, formatCena, identitaProvozovatele, odkaz, soubor } from "../lib/web";
@@ -17,7 +17,7 @@ const nastaveni = OBJEDNAVKY && {
   knihy: absolutni(odkaz("kniha"), Astro.site),
   rejstrik: soubor("hledani.json"),
   prodavajici: identitaProvozovatele(),
-  ...OBJEDNAVKY.emailjs,
+  adresa: OBJEDNAVKY.adresa,
   iban: OBJEDNAVKY.iban,
   ucet: OBJEDNAVKY.ucet,
   doprava: OBJEDNAVKY.doprava,

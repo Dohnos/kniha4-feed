@@ -2,12 +2,12 @@
  * Nákupní košík a objednávka více knih najednou.
  * Košík je v localStorage („kosik“), sdílí se mezi záložkami. Knihy přidávají tlačítka data-do-kosiku.
  * Doprava = výdejní místo z mapy Zaslat (app.zaslat.cz) za celou objednávku, platba předem (QR Platba,
- * VS = číslo objednávky) nebo na dobírku. Odeslání přes EmailJS REST API: e-mail obchodu (s tlačítkem
+ * VS = číslo objednávky) nebo na dobírku. Odeslání přes Worker `kniha4u-objednavky` (uloží a rozešle): e-mail obchodu (s tlačítkem
  * „Potvrdit objednávku“ = předvyplněný e-mail zákazníkovi) a potvrzení o přijetí zákazníkovi.
  */
 
 type Nastaveni = {
-  publicKey: string; serviceId: string; templateId: string;
+  adresa: string;
   iban: string; ucet: string; doprava: Record<string, number>; dobirka: number; email: string;
   podminky: string; ochrana: string; web: string; knihy: string; rejstrik: string; prodavajici: string;
 };
@@ -488,16 +488,41 @@ if (okno) {
     );
   }
 
-  async function posli(parametry: Record<string, string>) {
-    const odpoved = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ service_id: nastaveni.serviceId, template_id: nastaveni.templateId, user_id: nastaveni.publicKey, template_params: parametry }),
-    });
-    if (!odpoved.ok) throw new Error(await odpoved.text());
-  }
-
   /* ---------- odeslání ---------- */
+
+  const predmety = (o: Objednavka) => ({
+    obchod: `Objednávka č. ${o.cislo}: ${o.knihy.length === 1 ? o.knihy[0].nazev : knih(o.knihy.length)} – ${o.z.jmeno}`,
+    zakaznik: `Přijali jsme objednávku č. ${o.cislo} – Kniha4U`,
+  });
+
+  /** Poslední pokus: když se odpověď ztratí a zákazník odešle totéž znovu, má objednávka stejné ID a nevznikne dvakrát. */
+  let pokus: { otisk: string; id: string; cislo: string } | null = null;
+
+  /** Odešle objednávku. Vrací, jestli zákazníkovi odešlo shrnutí; když objednávka nedorazila, vyhodí chybu. */
+  async function odesli(o: Objednavka): Promise<boolean> {
+    const otisk = JSON.stringify({ ...o, cislo: "" });
+    if (pokus?.otisk !== otisk) pokus = { otisk, id: crypto.randomUUID(), cislo: o.cislo };
+    for (let i = 0; i < 5; i++) {
+      o.cislo = pokus.cislo;
+      const predmet = predmety(o);
+      const odpoved = await fetch(`${nastaveni.adresa}/objednavka`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: pokus.id, cislo: o.cislo, castka: o.castka, doprava: o.doprava, dobirka: o.predem ? 0 : nastaveni.dobirka, predem: o.predem,
+          misto: o.misto, mistoKratce: o.mistoKratce, zakaznik: o.z,
+          knihy: o.knihy.map(({ id, nazev, autor, cena, box }) => ({ id, nazev, autor, cena, box })),
+          emaily: { obchod: { predmet: predmet.obchod, obsah: obsahEmailu("obchod", o) }, zakaznik: { predmet: predmet.zakaznik, obsah: obsahEmailu("zakaznik", o) } },
+        }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      const data = await odpoved.json();
+      if (odpoved.ok) return (pokus = null), data.potvrzeni;
+      if (odpoved.status !== 409) throw new Error(data.chyba);
+      pokus.cislo = data.dalsi; // ve stejné minutě objednal i někdo jiný
+    }
+    throw new Error("Nepodařilo se přidělit číslo objednávky.");
+  }
 
   formular.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -524,17 +549,11 @@ if (okno) {
     const tl = $<HTMLButtonElement>("#obj-odeslat");
     tl.disabled = true;
     $("#obj-odeslat span").textContent = "Odesílám…";
-    const nazvy = o.knihy.length === 1 ? o.knihy[0].nazev : knih(o.knihy.length);
     prubeh(1);
+    const druhyKrok = setTimeout(() => prubeh(2), 1500); // uložení je hned, pak se posílají e-maily
     try {
-      await posli({ to_email: nastaveni.email, reply_to: email, from_name: o.z.jmeno, predmet: `Objednávka č. ${o.cislo}: ${nazvy} – ${o.z.jmeno}`, obsah: obsahEmailu("obchod", o) });
-      prubeh(2);
-      let potvrzeni = true;
-      try {
-        await posli({ to_email: email, reply_to: nastaveni.email, from_name: "Kniha4U", predmet: `Přijali jsme objednávku č. ${o.cislo} – Kniha4U`, obsah: obsahEmailu("zakaznik", o) });
-      } catch {
-        potvrzeni = false; // objednávka u nás je – jen potvrzení zákazníkovi nedošlo
-      }
+      const potvrzeni = await odesli(o); // false = objednávka u nás je, jen shrnutí zákazníkovi nedošlo
+      clearTimeout(druhyKrok);
       try {
         localStorage.setItem("objednavka-kontakt", JSON.stringify(Object.fromEntries(ZAPAMATOVAT.map((k) => [k, pole(k).value.trim()]))));
       } catch {
@@ -546,6 +565,7 @@ if (okno) {
     } catch {
       chyba(`Objednávku se nepodařilo odeslat. Zkuste to prosím znovu, nebo nám napište na ${nastaveni.email}.`);
     } finally {
+      clearTimeout(druhyKrok);
       if (odesilam) prubeh(0); // chyba – formulář zůstává vyplněný
       tl.disabled = false;
       $("#obj-odeslat span").textContent = "Objednat s povinností platby";
