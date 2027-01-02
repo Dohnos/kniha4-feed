@@ -321,16 +321,6 @@ Součástí knížky je i výklad generálských hodností v průběhu historie 
     <ISBN>8086328201</ISBN>
   </SHOPITEM>
   <SHOPITEM>
-    <ITEM_ID>134_BOX2</ITEM_ID>
-    <PRODUCTNAME>Evropská republika: Historicko-geografický pohled - Michel Foucher</PRODUCTNAME>
-    <DESCRIPTION>Historicko-geografický pohled na Evropu od francouzského profesora Michela Fouchera.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/evropska-republika-historicko-geograficky-pohled/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287086/kniha4u/134.webp</IMGURL>
-    <PRICE_VAT>160</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-    <ISBN>808594779X</ISBN>
-  </SHOPITEM>
-  <SHOPITEM>
     <ITEM_ID>135_BOX2</ITEM_ID>
     <PRODUCTNAME>Jezuité: misie, mýty a dějiny - Jonathan Wright</PRODUCTNAME>
     <DESCRIPTION>Tato fascinující kniha popisuje bouřlivé osudy nejkontroverznějšího řádu katolické církve. Za pět století své existence zažilo Tovaryšstvo Ježíšovo období triumfu i časy pronásledování; jeho misionáři pronikli do nejvzdálenějších koutů Asie, Afriky i Ameriky; v Evropě byli milovanými i nenáviděnými bojovníky protireformace a vepsali se nesmazatelným písmem do dějin školství, vědy i umění.</DESCRIPTION>
@@ -11911,15 +11901,6 @@ Autor seznamuje se soudobým vývojem Evropy, s diplomatickým zákulisím tehde
     <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
   <SHOPITEM>
-    <ITEM_ID>2087_BOX43</ITEM_ID>
-    <PRODUCTNAME>Žid Süss - Lion Feuchtwanger (Odeon, 1969)</PRODUCTNAME>
-    <DESCRIPTION>Kniha Žid Süss – autor: Lion Feuchtwanger, nakladatel: Odeon, rok vydání: 1969.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/zid-suss/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287206/kniha4u/2087.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
     <ITEM_ID>2090_BOX44</ITEM_ID>
     <PRODUCTNAME>Boj o Dardanely = - Paul Chack</PRODUCTNAME>
     <DESCRIPTION>Kniha Boj o Dardanely = – autor: Paul Chack, nakladatel: L. Mazáč, rok vydání: 1936, počet stran: 218.</DESCRIPTION>
@@ -17210,15 +17191,6 @@ V textu knížky je zachována pravopisná úprava z roku 1969, neboť se jedná
     <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
   <SHOPITEM>
-    <ITEM_ID>2838_BOX59</ITEM_ID>
-    <PRODUCTNAME>Mulatka Gabriela - Jorge Amado</PRODUCTNAME>
-    <DESCRIPTION>Kniha Mulatka Gabriela – autor: Jorge Amado, nakladatel: Odeon, rok vydání: 1967.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/mulatka-gabriela/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287257/kniha4u/2838.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
     <ITEM_ID>2840_BOX59</ITEM_ID>
     <PRODUCTNAME>Ohlas písní ruských - František Ladislav Čelakovský (SNDK, 1956)</PRODUCTNAME>
     <DESCRIPTION>Oběma &quot;ohlasy&quot; obrací básník po prvé v čes. literatuře svůj zájem programově k lidové písni, jejíž &quot;napodobení&quot; chápe v době metternichovské reakce jako jediný způsob, který může naši poesii obrodit a dát jí nový směr. &quot;Ohlas písní ruských&quot; (1829) je výrazem sympatií jak básníkových, tak celé jeho generace k Rusku jako k jedinému mocnému slovanskému státu pod slovanskym panovníkem. V 26 básních zachycuje &quot;národní ruský charakter&quot; ohlasy bylin monumentalisující statečnost ruského lidu, ohlasy lidové lyriky milostné, rodinné a p., seznamují s jeho povahou, životem a tradicemi. &quot;Ohlas písní českých&quot; (1839) obsahuje básně rozpravné, písně elegické, naivní žertovné a satirické, písně v nejužším smyslu slova a popěvky. Sympatie s pol. revolucionáři a polit. kvas 30. let se jeví v sociální thematice, ve zdůraznění demokratického ducha čes. písně, v protiněmecké tendenci a v oslavě husitství. (Podle M. Jungmanna)</DESCRIPTION>
@@ -19798,7 +19770,7 @@ Děj se rozvíjí kolem tragédie vesnické dívky, kterou šlechtický syn uved
   </SHOPITEM>
   <SHOPITEM>
     <ITEM_ID>3230_BOX67</ITEM_ID>
-    <PRODUCTNAME>Miláček - Guy de Maupassant (Mladá fronta, 1967)</PRODUCTNAME>
+    <PRODUCTNAME>Miláček - Guy de Maupassant</PRODUCTNAME>
     <DESCRIPTION>Kniha Miláček – autor: Guy de Maupassant, nakladatel: Mladá fronta, rok vydání: 1967.</DESCRIPTION>
     <URL>https://kniha4u.cz/kniha/milacek/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287284/kniha4u/3230.webp</IMGURL>
@@ -29666,7 +29638,7 @@ Nobody (Nikdo) je obdařen řadou schopností, pro normálního smrtelníka nepo
   </SHOPITEM>
   <SHOPITEM>
     <ITEM_ID>4712_BOX94</ITEM_ID>
-    <PRODUCTNAME>Zemřel hrdina - Richard Aldington (Jaroslav Koliandr, 1947)</PRODUCTNAME>
+    <PRODUCTNAME>Zemřel hrdina - Richard Aldington</PRODUCTNAME>
     <DESCRIPTION>Kniha Zemřel hrdina – autor: Richard Aldington, nakladatel: Jaroslav Koliandr, rok vydání: 1947, počet stran: 412, jazyk: česky.</DESCRIPTION>
     <URL>https://kniha4u.cz/kniha/zemrel-hrdina/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287385/kniha4u/4712.webp</IMGURL>
@@ -30841,15 +30813,6 @@ Nobody (Nikdo) je obdařen řadou schopností, pro normálního smrtelníka nepo
     <DESCRIPTION>Kniha Městečko v Německu – autor: John Le Carré, nakladatel: Československý spisovatel, rok vydání: 1974, jazyk: česky.</DESCRIPTION>
     <URL>https://kniha4u.cz/kniha/mestecko-v-nemecku/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287396/kniha4u/4882.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
-    <ITEM_ID>4883_BOX98</ITEM_ID>
-    <PRODUCTNAME>Miláček - Guy de Maupassant (Odeon, 1972)</PRODUCTNAME>
-    <DESCRIPTION>Kniha Miláček – autor: Guy de Maupassant, nakladatel: Odeon, rok vydání: 1972, počet stran: 336, jazyk: česky.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/milacek-4883/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287396/kniha4u/4883.webp</IMGURL>
     <PRICE_VAT>59</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
@@ -32197,15 +32160,6 @@ Ve vojenském tankovém prostoru na Šumavě - jenom kousek od státní hranice 
     <DESCRIPTION>Kniha Brouk v mraveništi – autor: Arkadij Natanovič Strugackij, nakladatel: Lidové nakladatelství, rok vydání: 1982, počet stran: 174, jazyk: česky.</DESCRIPTION>
     <URL>https://kniha4u.cz/kniha/brouk-v-mravenisti/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287409/kniha4u/5059.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
-    <ITEM_ID>5060_BOX101</ITEM_ID>
-    <PRODUCTNAME>Císařova perla - Robert Hans van Gulik</PRODUCTNAME>
-    <DESCRIPTION>Kniha Císařova perla – autor: Robert Hans van Gulik, nakladatel: Odeon, rok vydání: 1971, počet stran: 160, jazyk: česky.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/cisarova-perla/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287409/kniha4u/5060.webp</IMGURL>
     <PRICE_VAT>59</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
@@ -37199,7 +37153,7 @@ Díl 2. P - Ž</DESCRIPTION>
   </SHOPITEM>
   <SHOPITEM>
     <ITEM_ID>5782_BOX113</ITEM_ID>
-    <PRODUCTNAME>Žid Süss - Lion Feuchtwanger (SNKLU, 1964)</PRODUCTNAME>
+    <PRODUCTNAME>Žid Süss - Lion Feuchtwanger</PRODUCTNAME>
     <DESCRIPTION>Kniha Žid Süss – autor: Lion Feuchtwanger, nakladatel: SNKLU, rok vydání: 1964, jazyk: česky.</DESCRIPTION>
     <URL>https://kniha4u.cz/kniha/zid-suss-5782/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287456/kniha4u/5782.webp</IMGURL>
@@ -37476,15 +37430,6 @@ Díl 2. P - Ž</DESCRIPTION>
     <DESCRIPTION>Kniha Quo vadis – autor: Henryk Sienkiewicz, nakladatel: Odeon, rok vydání: 1969, jazyk: česky.</DESCRIPTION>
     <URL>https://kniha4u.cz/kniha/quo-vadis-5816/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287458/kniha4u/5816.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
-    <ITEM_ID>5817_BOX114</ITEM_ID>
-    <PRODUCTNAME>Sága rodu Forsytů - John Galsworthy (Odeon, 1967)</PRODUCTNAME>
-    <DESCRIPTION>Románová trilogie (Vlastník, V pasti, K pronajmutí) anglického spisovatele, nositele Nobelovy ceny. Obšírná kronika anglického patricijského rodu Forsytů, zachycující v rozmezí čtyřiceti let život tří generací za vlády královny Viktorie. V hlavní zápletce střetají se otázky citového života s vžitými majetnickými představami společenské třídy a rodu; manželka boháče Forsyta bojuje o únik z tísnivého manželského svazku, který tento boháč založil na zvyku, sobectví a lačnosti po penězích. Dílo, které přerůstá rámec rodinné kroniky a stává se kritikou měšťácké společnosti tehdejší doby.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/saga-rodu-forsytu-5817/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287458/kniha4u/5817.webp</IMGURL>
     <PRICE_VAT>59</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
@@ -40534,15 +40479,6 @@ Ale multimilionář Ryan Mulcahy vstoupí do Ashleyina života právě včas. Je
     <PRICE_VAT>59</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
     <ISBN>8071760838</ISBN>
-  </SHOPITEM>
-  <SHOPITEM>
-    <ITEM_ID>6353_BOX125</ITEM_ID>
-    <PRODUCTNAME>Běsi - Fedor Michajlovič Dostojevskij</PRODUCTNAME>
-    <DESCRIPTION>Kniha Běsi – autor: Fedor Michajlovič Dostojevskij, nakladatel: Odeon, rok vydání: 1987, počet stran: 643, jazyk: česky.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/besi/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287487/kniha4u/6353.webp</IMGURL>
-    <PRICE_VAT>290</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
   <SHOPITEM>
     <ITEM_ID>6354_BOX125</ITEM_ID>
@@ -45996,15 +45932,6 @@ Zachránil ji až hrabě z Walgravu a Elfled, stále ještě maskovaná, s ním 
     <ISBN>8071760757</ISBN>
   </SHOPITEM>
   <SHOPITEM>
-    <ITEM_ID>7024_BOX142</ITEM_ID>
-    <PRODUCTNAME>Levočská Bílá paní - Mór Jókai</PRODUCTNAME>
-    <DESCRIPTION>Kniha Levočská Bílá paní – autor: Mór Jókai, nakladatel: Odeon, rok vydání: 1970, počet stran: 424, jazyk: česky.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/levocska-bila-pani/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287532/kniha4u/7024.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
     <ITEM_ID>7025_BOX142</ITEM_ID>
     <PRODUCTNAME>Lidé a sníh - Vladimir Galaktionovič Korolenko</PRODUCTNAME>
     <DESCRIPTION>Kniha Lidé a sníh – autor: Vladimir Galaktionovič Korolenko, nakladatel: SNKLHU, rok vydání: 1953, jazyk: česky.</DESCRIPTION>
@@ -47126,15 +47053,6 @@ Zachránil ji až hrabě z Walgravu a Elfled, stále ještě maskovaná, s ním 
     <DESCRIPTION>Kniha Tabák – autor: Dimităr Todorov Dimov, nakladatel: SNKLHU, rok vydání: 1961, počet stran: 726, jazyk: česky.</DESCRIPTION>
     <URL>https://kniha4u.cz/kniha/tabak/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287541/kniha4u/7152.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
-    <ITEM_ID>7153_BOX145</ITEM_ID>
-    <PRODUCTNAME>Tak se panstvo baví - Zsigmond Móricz</PRODUCTNAME>
-    <DESCRIPTION>Kniha Tak se panstvo baví – autor: Zsigmond Móricz, nakladatel: Odeon, rok vydání: 1973, jazyk: česky.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/tak-se-panstvo-bavi/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287541/kniha4u/7153.webp</IMGURL>
     <PRICE_VAT>59</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
@@ -48815,15 +48733,6 @@ staly a byly úspěšně vyřešeny.</DESCRIPTION>
     <PRICE_VAT>59</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
     <ISBN>8071167703</ISBN>
-  </SHOPITEM>
-  <SHOPITEM>
-    <ITEM_ID>7349_BOX149</ITEM_ID>
-    <PRODUCTNAME>Zemřel hrdina - Richard Aldington (Odeon, 1970)</PRODUCTNAME>
-    <DESCRIPTION>Kniha Zemřel hrdina – autor: Richard Aldington, nakladatel: Odeon, rok vydání: 1970, jazyk: česky.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/zemrel-hrdina-7349/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1793287555/kniha4u/7349.webp</IMGURL>
-    <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
   <SHOPITEM>
     <ITEM_ID>7350_BOX149-BOX88</ITEM_ID>
@@ -60925,15 +60834,6 @@ Sledujeme vzestup Fridricha Barbarossy v nejmocnějšího panovníka středověk
     <URL>https://kniha4u.cz/kniha/obcan-brych/</URL>
     <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1798830454/kniha4u/900223.webp</IMGURL>
     <PRICE_VAT>59</PRICE_VAT>
-    <DELIVERY_DATE>0</DELIVERY_DATE>
-  </SHOPITEM>
-  <SHOPITEM>
-    <ITEM_ID>900224_BOX184</ITEM_ID>
-    <PRODUCTNAME>Optika - Čeněk Strouhal</PRODUCTNAME>
-    <DESCRIPTION>Kniha Optika – autor: Čeněk Strouhal, nakladatel: Jednota čes. mathemat., rok vydání: 1919.</DESCRIPTION>
-    <URL>https://kniha4u.cz/kniha/optika/</URL>
-    <IMGURL>https://res.cloudinary.com/drrzl7evt/image/upload/v1798830455/kniha4u/900224.webp</IMGURL>
-    <PRICE_VAT>2009</PRICE_VAT>
     <DELIVERY_DATE>0</DELIVERY_DATE>
   </SHOPITEM>
   <SHOPITEM>
