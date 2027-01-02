@@ -70,7 +70,7 @@ for (const p of prodeje) {
     continue;
   }
   const k = nalez.kniha;
-  p.kniha = { id: k.id, nazev: k.nazev, box: k.box };
+  p.kniha = { id: k.id, nazev: k.nazev, box: k.box, obrazek: k.obrazek };
   k.kusu--;
   // Prodaná nabídka na Trhu knih už druhý prodej neurčí.
   if (p.vydani && k.tk) k.tk = k.tk.filter(([v, cislo]) => v !== p.vydani || p.zbyle?.includes(cislo));
